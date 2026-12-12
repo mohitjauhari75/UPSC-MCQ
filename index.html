@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UPSC MCQ – Practice Portal</title>
+<meta name="claude:search" content="A glassmorphism login page and dashboard for a UPSC MCQ practice portal. Sign in, then view stats, subject progress, a weekly activity chart and recent tests. Gradient theme with a dark and light mode toggle. Similar to a quiz or exam-prep student dashboard.">
+<style>
+:root{
+  --bg1:#e0e7ff;--bg2:#fce7f3;--bg3:#cffafe;
+  --glass:rgba(255,255,255,.55);--glass-b:rgba(255,255,255,.8);
+  --text:#1e1b4b;--muted:#5b5f85;--a1:#6366f1;--a2:#ec4899;--a3:#06b6d4;
+  --shadow:0 8px 32px rgba(99,102,241,.18);--input:rgba(255,255,255,.7);
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;
+  --glass:rgba(255,255,255,.07);--glass-b:rgba(255,255,255,.16);
+  --text:#f1f2ff;--muted:#a5a8cf;--shadow:0 8px 32px rgba(0,0,0,.45);--input:rgba(255,255,255,.08);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;
+  --glass:rgba(255,255,255,.07);--glass-b:rgba(255,255,255,.16);
+  --text:#f1f2ff;--muted:#a5a8cf;--shadow:0 8px 32px rgba(0,0,0,.45);--input:rgba(255,255,255,.08);color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);
+  background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-attachment:fixed;overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(70px);opacity:.55;z-index:0;pointer-events:none}
+.b1{width:340px;height:340px;background:var(--a1);top:-80px;left:-80px}
+.b2{width:300px;height:300px;background:var(--a2);bottom:-60px;right:-60px}
+.b3{width:240px;height:240px;background:var(--a3);top:45%;left:55%}
+.glass{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-radius:22px;box-shadow:var(--shadow)}
+.grad{background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{border:0;cursor:pointer;color:#fff;font-weight:600;font-size:15px;padding:13px 20px;border-radius:14px;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 6px 20px rgba(236,72,153,.35);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px)}
+.theme{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:20;width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:20px;display:grid;place-items:center;color:var(--text);padding:0}
+section{position:relative;z-index:1;display:none}
+section.on{display:block}
+/* login */
+#login.on{display:grid;min-height:100vh;place-items:center;padding:20px}
+.card{width:100%;max-width:410px;padding:36px 30px}
+.logo{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,var(--a1),var(--a2));margin-bottom:16px}
+h1{margin:0 0 6px;font-size:28px}
+p.sub{margin:0 0 24px;color:var(--muted);font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input{width:100%;padding:13px 15px;border-radius:12px;border:1px solid var(--glass-b);background:var(--input);color:var(--text);font-size:15px;outline:none}
+input:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(99,102,241,.25)}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin:14px 0 20px}
+.row a{color:var(--a1);text-decoration:none}
+.err{color:#f43f5e;font-size:13px;min-height:18px;margin-top:10px}
+/* dashboard */
+.app{display:grid;grid-template-columns:230px 1fr;gap:18px;padding:18px;min-height:100vh}
+aside{padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:18px;height:calc(100vh - 36px)}
+aside .brand{font-weight:800;font-size:20px;margin:0 8px 18px}
+.nav{padding:11px 14px;border-radius:12px;color:var(--muted);cursor:pointer;font-size:14px}
+.nav.act,.nav:hover{background:var(--glass-b);color:var(--text)}
+.out{margin-top:auto}
+main{display:flex;flex-direction:column;gap:18px;min-width:0;padding-top:54px}
+.hd h2{margin:0;font-size:26px}.hd p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.stat{padding:20px}.stat small{color:var(--muted);font-size:13px}
+.stat b{display:block;font-size:30px;margin-top:6px}
+.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+.panel{padding:22px;min-width:0}
+.panel h3{margin:0 0 16px;font-size:16px}
+.bars{display:flex;align-items:flex-end;gap:12px;height:170px}
+.bars div{flex:1;text-align:center;font-size:12px;color:var(--muted);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.bars span{display:block;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--a3),var(--a1) 60%,var(--a2));margin-bottom:6px}
+.sub-row{margin-bottom:14px;font-size:13px}
+.sub-row .t{display:flex;justify-content:space-between;margin-bottom:6px}
+.track{height:8px;border-radius:8px;background:var(--input)}
+.track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--a1),var(--a2))}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:500;padding:8px 10px}
+td{padding:12px 10px;border-top:1px solid var(--glass-b)}
+.pill{padding:4px 10px;border-radius:20px;font-size:12px;background:var(--input)}
+@media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}aside .brand{width:100%;margin-bottom:6px}.out{margin:0 0 0 auto}.cols{grid-template-columns:1fr}main{padding-top:0}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<button class="glass theme" id="themeBtn" aria-label="Toggle theme">🌙</button>
+
+<section id="login" class="on">
+  <form class="glass card" id="form" onsubmit="return false">
+    <div class="logo">🎯</div>
+    <h1 class="grad">Welcome back</h1>
+    <p class="sub">Sign in to continue your UPSC MCQ practice.</p>
+    <label for="em">Email</label>
+    <input id="em" type="email" placeholder="aspirant@example.com" autocomplete="email">
+    <label for="pw">Password</label>
+    <input id="pw" type="password" placeholder="••••••••" autocomplete="current-password">
+    <div class="row"><label style="margin:0"><input type="checkbox" style="width:auto"> Remember me</label><a href="#login">Forgot password?</a></div>
+    <button class="btn" style="width:100%" id="go">Sign in</button>
+    <div class="err" id="err"></div>
+  </form>
+</section>
+
+<section id="dashboard">
+  <div class="app">
+    <aside class="glass">
+      <div class="brand grad">🎯 UPSC MCQ</div>
+      <div class="nav act">📊 Dashboard</div>
+      <div class="nav">📝 Practice Tests</div>
+      <div class="nav">📚 Subjects</div>
+      <div class="nav">🏆 Leaderboard</div>
+      <div class="nav">⚙️ Settings</div>
+      <button class="btn out" id="logout">Log out</button>
+    </aside>
+    <main>
+      <div class="hd"><h2>Hello, <span class="grad" id="nm">Aspirant</span> 👋</h2><p>Here’s how your preparation is going this week.</p></div>
+      <div class="stats">
+        <div class="glass stat"><small>Questions solved</small><b>1,248</b></div>
+        <div class="glass stat"><small>Accuracy</small><b>74%</b></div>
+        <div class="glass stat"><small>Tests taken</small><b>36</b></div>
+        <div class="glass stat"><small>Day streak</small><b>12 🔥</b></div>
+      </div>
+      <div class="cols">
+        <div class="glass panel"><h3>Weekly activity</h3>
+          <div class="bars">
+            <div><span style="height:45%"></span>Mon</div><div><span style="height:70%"></span>Tue</div><div><span style="height:55%"></span>Wed</div><div><span style="height:90%"></span>Thu</div><div><span style="height:65%"></span>Fri</div><div><span style="height:100%"></span>Sat</div><div><span style="height:35%"></span>Sun</div>
+          </div></div>
+        <div class="glass panel"><h3>Subject progress</h3>
+          <div class="sub-row"><div class="t"><span>Polity</span><span>82%</span></div><div class="track"><i style="width:82%"></i></div></div>
+          <div class="sub-row"><div class="t"><span>History</span><span>68%</span></div><div class="track"><i style="width:68%"></i></div></div>
+          <div class="sub-row"><div class="t"><span>Geography</span><span>75%</span></div><div class="track"><i style="width:75%"></i></div></div>
+          <div class="sub-row"><div class="t"><span>Economy</span><span>54%</span></div><div class="track"><i style="width:54%"></i></div></div>
+        </div>
+      </div>
+      <div class="glass panel"><h3>Recent tests</h3>
+        <div class="tbl"><table>
+          <tr><th>Test</th><th>Subject</th><th>Score</th><th>Status</th></tr>
+          <tr><td>Prelims Mock 14</td><td>General Studies</td><td>132 / 200</td><td><span class="pill">Completed</span></td></tr>
+          <tr><td>Indian Polity Set 6</td><td>Polity</td><td>41 / 50</td><td><span class="pill">Completed</span></td></tr>
+          <tr><td>Modern History Set 3</td><td>History</td><td>29 / 50</td><td><span class="pill">Review</span></td></tr>
+          <tr><td>Economy Basics</td><td>Economy</td><td>—</td><td><span class="pill">Pending</span></td></tr>
+        </table></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<script>
+(function(){
+  var root=document.documentElement,btn=document.getElementById('themeBtn');
+  function apply(t){root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀️':'🌙'}
+  var saved=null;try{saved=localStorage.getItem('theme')}catch(e){}
+  apply(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+  btn.onclick=function(){var t=root.getAttribute('data-theme')==='dark'?'light':'dark';apply(t);try{localStorage.setItem('theme',t)}catch(e){}};
+
+  function show(){
+    var d=location.hash==='#dashboard';
+    document.getElementById('login').classList.toggle('on',!d);
+    document.getElementById('dashboard').classList.toggle('on',d);
+  }
+  addEventListener('hashchange',show);
+  document.getElementById('go').onclick=function(){
+    var e=document.getElementById('em').value.trim(),p=document.getElementById('pw').value;
+    var err=document.getElementById('err');
+    if(!/^\S+@\S+\.\S+$/.test(e)){err.textContent='Please enter a valid email.';return}
+    if(p.length<4){err.textContent='Password must be at least 4 characters.';return}
+    err.textContent='';
+    document.getElementById('nm').textContent=e.split('@')[0];
+    location.hash='dashboard';
+  };
+  document.getElementById('logout').onclick=function(){location.hash='login'};
+  if(location.hash==='#dashboard')location.hash='login';
+  show();
+})();
+</script>
+</body>
+</html>
