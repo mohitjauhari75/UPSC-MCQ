@@ -70,6 +70,7 @@ body{padding-top:env(safe-area-inset-top,0px)}
  .theme{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:14px;width:48px;height:48px}
  .tests{grid-template-columns:1fr}.card{padding:28px 22px}
 }
+.seg{display:inline-flex;background:var(--input);border:1px solid var(--glass-b);border-radius:12px;padding:3px;gap:2px}.seg button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}.seg button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}
 </style>
 </head>
 <body>
@@ -190,24 +191,37 @@ function go(v){
 const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 
 /* dashboard */
+let VIEW="all";try{VIEW=localStorage.getItem("view")||"all"}catch(e){}
+function pickAttempts(all){
+  if(VIEW!=="best")return all;
+  const b={};all.forEach(x=>{if(x.mode!=="test"||!x.test_id)return;const c=b[x.test_id];if(!c||x.score>c.score)b[x.test_id]=x});
+  return Object.values(b).sort((p,q)=>p.submitted_at<q.submitted_at?-1:1)}
+function numberAttempts(all){const c={},m={};all.forEach(x=>{if(x.mode==="test"&&x.test_id){c[x.test_id]=(c[x.test_id]||0)+1;m[x.id]=c[x.test_id]}});return m}
+function viewToggle(fn){return `<div class="seg"><button class="${VIEW==="best"?"on":""}" onclick="chView('best','${fn}')">Best attempt</button><button class="${VIEW==="all"?"on":""}" onclick="chView('all','${fn}')">All attempts</button></div>`}
+function chView(v,fn){VIEW=v;try{localStorage.setItem("view",v)}catch(e){}window[fn]()}
 async function viewTests(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const [t,a]=await Promise.all([
-    sb.from("tests").select("id,title,description,duration_min,subjects(name),questions(count)").eq("is_published",true).order("created_at",{ascending:false}),
-    sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,submitted_at,tests(title)").order("submitted_at",{ascending:false})]);
-  const tests=t.data||[],at=a.data||[];
+    sb.from("tests").select("id,title,description,duration_min,max_attempts,subjects(name),questions(count)").eq("is_published",true).order("created_at",{ascending:false}),
+    sb.from("attempts").select("id,test_id,mode,score,correct_count,wrong_count,skipped_count,submitted_at,tests(title)").eq("user_id",me.id).order("submitted_at")]);
+  const tests=t.data||[],all=a.data||[],no=numberAttempts(all),at=pickAttempts(all);
+  const used={},best={};
+  all.forEach(x=>{if(x.mode==="test"&&x.test_id){used[x.test_id]=(used[x.test_id]||0)+1;if(best[x.test_id]===undefined||x.score>best[x.test_id])best[x.test_id]=x.score}});
   const q=at.reduce((n,x)=>n+x.correct_count+x.wrong_count+x.skipped_count,0),c=at.reduce((n,x)=>n+x.correct_count,0);
+  const adm=profile.role==="admin";
   V.innerHTML=`<div class="hd"><h2>Hello, <span class="grad">${esc(profile.full_name)}</span> 👋</h2><p>Pick a published test to begin.</p></div>
   <div class="stats">
    <div class="glass stat"><small>Tests taken</small><b>${at.length}</b></div>
    <div class="glass stat"><small>Questions attempted</small><b>${q}</b></div>
    <div class="glass stat"><small>Accuracy</small><b>${q?Math.round(c/q*100):0}%</b></div></div>
-  <div class="glass panel"><h3>Available tests</h3><div class="tests">${tests.length?tests.map(x=>`
+  <div class="glass panel"><h3>Available tests</h3><div class="tests">${tests.length?tests.map(x=>{const u=used[x.id]||0,ok=u<x.max_attempts||adm;return `
    <div class="glass t"><span class="pill">${esc(x.subjects?.name||"General")}</span><b>${esc(x.title)}</b>
    <small>${esc(x.description||"")}</small><small>${x.questions?.[0]?.count||0} questions · ${x.duration_min} min</small>
-   <button class="btn" onclick="startTest('${x.id}')">Start test</button></div>`).join(""):"<p class='sub'>No tests published yet. Please check back soon.</p>"}</div></div>
-  <div class="glass panel"><h3>Recent attempts</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Date</th><th></th></tr>
-  ${at.slice(0,8).map(x=>`<tr><td>${esc(x.tests?.title||"Practice")}</td><td>${x.score}</td><td>${x.correct_count} / ${x.wrong_count} / ${x.skipped_count}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=5>No attempts yet.</td></tr>"}</table></div></div>`}
+   <small>Attempts used: ${u} / ${x.max_attempts}${u?` · Best score: ${best[x.id]}`:""}</small>
+   ${ok?`<button class="btn" onclick="startTest('${x.id}')">${u?"Retake test":"Start test"}</button>`:`<button class="btn ghost" disabled>Attempt limit reached</button>`}</div>`}).join(""):"<p class='sub'>No tests published yet. Please check back soon.</p>"}</div></div>
+  <div class="glass panel"><h3 style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">${VIEW==="best"?"Best attempt per test":"Recent attempts"} ${all.length?viewToggle("viewTests"):""}</h3>
+  <div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Date</th><th></th></tr>
+  ${at.slice().reverse().slice(0,10).map(x=>`<tr><td>${esc(x.tests?.title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}</td><td>${x.score}</td><td>${x.correct_count} / ${x.wrong_count} / ${x.skipped_count}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=5>No attempts yet.</td></tr>"}</table></div></div>`}
 
 /* test player */
 async function startTest(id){
@@ -287,7 +301,7 @@ const hm=s=>{s=s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?
 async function viewATests(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const [s,t]=await Promise.all([sb.from("subjects").select("*").order("name"),
-    sb.from("tests").select("id,title,is_published,duration_min,subjects(name),questions(count)").order("created_at",{ascending:false})]);
+    sb.from("tests").select("id,title,is_published,duration_min,max_attempts,subjects(name),questions(count)").order("created_at",{ascending:false})]);
   const subs=s.data||[],tests=t.data||[];
   V.innerHTML=`<div class="hd"><h2>Manage tests</h2><p>Create a test, add questions, then publish it for students.</p></div>
   <div class="glass panel"><h3>New test</h3><form id="nt">
@@ -296,7 +310,8 @@ async function viewATests(){
    <label>Description (optional)</label><input id="ntd">
    <div class="row2"><div><label>Minutes</label><input id="ntm" type="number" min="1" value="30"></div>
    <div><label>Marks per question</label><input id="ntk" type="number" step="0.01" value="2"></div>
-   <div><label>Negative marks</label><input id="ntn" type="number" step="0.01" value="0.66"></div></div>
+   <div><label>Negative marks</label><input id="ntn" type="number" step="0.01" value="0.66"></div>
+   <div><label>Max attempts</label><input id="nta" type="number" min="1" max="50" value="3"></div></div>
    <button class="btn" style="margin-top:16px">Create test</button><div class="msg" id="ntmsg"></div></form>
    <div style="margin-top:18px;display:flex;gap:10px"><input id="nsub" placeholder="New subject name"><button class="btn ghost" style="white-space:nowrap" id="addsub">Add subject</button></div></div>
   <div class="glass panel"><h3>All tests</h3><div class="tbl"><table><tr><th>Title</th><th>Subject</th><th>Qs</th><th>Status</th><th></th></tr>
@@ -304,10 +319,11 @@ async function viewATests(){
    <td><span class="pill">${x.is_published?"Published":"Draft"}</span></td>
    <td style="white-space:nowrap"><button class="btn sm" onclick="viewQ('${x.id}')">Questions</button>
    <button class="btn ghost sm" onclick="togglePub('${x.id}',${!x.is_published},${x.questions?.[0]?.count||0})">${x.is_published?"Unpublish":"Publish"}</button>
+   <button class="btn ghost sm" onclick="setMax('${x.id}',${x.max_attempts})">Max: ${x.max_attempts}</button>
    <button class="btn sm danger" onclick="delTest('${x.id}')">Delete</button></td></tr>`).join("")||"<tr><td colspan=5>No tests yet.</td></tr>"}</table></div></div>`;
   $("nt").onsubmit=async e=>{e.preventDefault();
     const {error}=await sb.from("tests").insert({title:$("ntt").value.trim(),subject_id:$("nts").value||null,description:$("ntd").value.trim()||null,
-      duration_min:+$("ntm").value,marks_per_question:+$("ntk").value,negative_marks:+$("ntn").value,created_by:me.id});
+      duration_min:+$("ntm").value,marks_per_question:+$("ntk").value,negative_marks:+$("ntn").value,max_attempts:+$("nta").value||3,created_by:me.id});
     if(error){$("ntmsg").textContent=error.message;return}viewATests()};
   $("addsub").onclick=async()=>{const n=$("nsub").value.trim();if(!n)return;
     const {error}=await sb.from("subjects").insert({name:n});if(error)alert(error.message);else viewATests()}}
@@ -315,6 +331,10 @@ async function togglePub(id,pub,n){
   if(pub&&!n){alert("Add at least one question before publishing.");return}
   const {error}=await sb.from("tests").update({is_published:pub}).eq("id",id);
   if(error)alert(error.message);viewATests()}
+async function setMax(id,cur){
+  const v=prompt("Maximum attempts per student for this test (1 to 50):",cur);if(v===null)return;
+  const n=Math.round(+v);if(!(n>=1&&n<=50)){alert("Enter a number from 1 to 50.");return}
+  const {error}=await sb.from("tests").update({max_attempts:n}).eq("id",id);if(error)alert(error.message);viewATests()}
 async function delTest(id){
   if(!confirm("Delete this test with all its questions? Student attempt history for it will lose the test link."))return;
   const {error}=await sb.from("tests").delete().eq("id",id);if(error)alert(error.message);viewATests()}
@@ -398,11 +418,11 @@ async function viewAUser(uid){
 async function viewReports(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const [a,w,s]=await Promise.all([
-    sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,submitted_at,tests(title)").eq("user_id",me.id).order("submitted_at"),
-    sb.from("attempt_answers").select("status,time_spent_sec,questions(subjects(name))").eq("user_id",me.id),
+    sb.from("attempts").select("id,test_id,mode,score,correct_count,wrong_count,skipped_count,submitted_at,tests(title)").eq("user_id",me.id).order("submitted_at"),
+    sb.from("attempt_answers").select("attempt_id,status,time_spent_sec,questions(subjects(name))").eq("user_id",me.id),
     sb.from("activity_sessions").select("day,active_seconds").eq("user_id",me.id).order("day",{ascending:false}).limit(14)]);
-  const at=a.data||[],ans=w.data||[],act=s.data||[];
-  if(!at.length){V.innerHTML='<div class="hd"><h2>My reports</h2><p>Attempt a test to see your performance here.</p></div>';return}
+  const all=a.data||[],at=pickAttempts(all),no=numberAttempts(all),ids=new Set(at.map(x=>x.id)),ans=(w.data||[]).filter(r=>ids.has(r.attempt_id)),act=s.data||[];
+  if(!at.length){V.innerHTML=`<div class="hd"><h2>My reports</h2><p>Attempt a test to see your performance here.</p></div>${all.length?viewToggle("viewReports"):""}`;return}
   const pct=x=>{const t=x.correct_count+x.wrong_count+x.skipped_count;return t?Math.round(x.correct_count/t*100):0};
   const rec=at.slice(-15),n=rec.length;
   const xy=rec.map((x,i)=>[n>1?20+i*360/(n-1):200,120-pct(x)]);
@@ -412,6 +432,7 @@ async function viewReports(){
   const tot=ans.length,cor=ans.filter(r=>r.status==="correct").length;
   const maxA=Math.max(1,...act.map(d=>d.active_seconds));
   V.innerHTML=`<div class="hd"><h2>My reports</h2><p>Track how your preparation is trending.</p></div>
+  <div>${viewToggle("viewReports")}</div>
   <div class="stats"><div class="glass stat"><small>Accuracy</small><b>${tot?Math.round(cor/tot*100):0}%</b></div>
    <div class="glass stat"><small>Best score</small><b>${Math.max(...at.map(x=>x.score))}</b></div>
    <div class="glass stat"><small>Avg time / question</small><b>${tot?Math.round(secs/tot):0}s</b></div>
@@ -426,8 +447,8 @@ async function viewReports(){
    ${subs.length>1?`<p class="sub">Your weakest area is <b>${esc(subs[0].k)}</b>. Try the Retry Mistakes page to practise it.</p>`:""}</div>
   <div class="glass panel"><h3>Daily active time</h3>${act.map(d=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px"><span style="width:84px;color:var(--muted)">${d.day.slice(5)}</span>
    <div style="flex:1;height:8px;border-radius:8px;background:var(--input)"><div style="height:100%;width:${Math.round(d.active_seconds/maxA*100)}%;border-radius:8px;background:var(--a3)"></div></div><b style="width:56px;text-align:right">${hm(d.active_seconds)}</b></div>`).join("")||"<p class='sub'>No activity recorded yet.</p>"}</div>
-  <div class="glass panel"><h3>All attempts</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>Accuracy</th><th>Date</th><th></th></tr>
-  ${at.slice().reverse().map(x=>`<tr><td>${esc(x.tests?.title||"Retry practice")}</td><td>${x.score}</td><td>${pct(x)}%</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")}</table></div></div>`}
+  <div class="glass panel"><h3>${VIEW==="best"?"Best attempt per test":"All attempts"}</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>Accuracy</th><th>Date</th><th></th></tr>
+  ${at.slice().reverse().map(x=>`<tr><td>${esc(x.tests?.title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}</td><td>${x.score}</td><td>${pct(x)}%</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")}</table></div></div>`}
 
 let RETRY=[];
 async function viewRetry(){
