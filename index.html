@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UPSC MCQ – Practice Portal</title>
+<style>
+:root{--bg1:#e0e7ff;--bg2:#fce7f3;--bg3:#cffafe;--glass:rgba(255,255,255,.55);--glass-b:rgba(255,255,255,.8);--text:#1e1b4b;--muted:#5b5f85;--a1:#6366f1;--a2:#ec4899;--a3:#06b6d4;--ok:#10b981;--bad:#f43f5e;--shadow:0 8px 32px rgba(99,102,241,.18);--input:rgba(255,255,255,.7);color-scheme:light}
+:root[data-theme="dark"]{--bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;--glass:rgba(255,255,255,.07);--glass-b:rgba(255,255,255,.16);--text:#f1f2ff;--muted:#a5a8cf;--shadow:0 8px 32px rgba(0,0,0,.45);--input:rgba(255,255,255,.08);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-attachment:fixed;overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:0;pointer-events:none}
+.b1{width:340px;height:340px;background:var(--a1);top:-80px;left:-80px}.b2{width:300px;height:300px;background:var(--a2);bottom:-60px;right:-60px}
+.glass{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-radius:22px;box-shadow:var(--shadow)}
+.grad{background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{border:0;cursor:pointer;color:#fff;font-weight:600;font-size:14px;padding:12px 18px;border-radius:14px;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 6px 20px rgba(236,72,153,.3);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn.ghost{background:var(--input);color:var(--text);box-shadow:none;border:1px solid var(--glass-b)}
+.theme{position:fixed;top:14px;right:14px;z-index:20;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:19px;display:grid;place-items:center;color:var(--text);padding:0}
+.hide{display:none!important}
+#auth{position:relative;z-index:1;display:grid;min-height:100vh;place-items:center;padding:20px}
+.card{width:100%;max-width:410px;padding:34px 30px}
+h1{margin:0 0 6px;font-size:27px}p.sub{margin:0 0 20px;color:var(--muted);font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:13px 0 6px}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--glass-b);background:var(--input);color:var(--text);font-size:15px;outline:none}
+input:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(99,102,241,.25)}
+.msg{font-size:13px;min-height:18px;margin-top:10px;color:var(--bad)}.msg.ok{color:var(--ok)}
+.link{color:var(--a1);cursor:pointer;font-size:13px;text-align:center;margin-top:16px}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:220px 1fr;gap:18px;padding:18px;min-height:100vh}
+aside{padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:18px;height:calc(100vh - 36px)}
+.brand{font-weight:800;font-size:19px;margin:0 8px 16px}
+.nav{padding:11px 14px;border-radius:12px;color:var(--muted);cursor:pointer;font-size:14px}.nav.act,.nav:hover{background:var(--glass-b);color:var(--text)}
+.out{margin-top:auto}
+main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:50px}
+.hd h2{margin:0;font-size:25px}.hd p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.stat{padding:18px}.stat small{color:var(--muted);font-size:13px}.stat b{display:block;font-size:28px;margin-top:4px}
+.panel{padding:22px;min-width:0}.panel h3{margin:0 0 14px;font-size:16px}
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.t{padding:18px;display:flex;flex-direction:column;gap:8px}.t b{font-size:16px}.t small{color:var(--muted)}
+.pill{padding:3px 10px;border-radius:20px;font-size:12px;background:var(--input);display:inline-block}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--muted);font-weight:500;padding:8px 10px}td{padding:11px 10px;border-top:1px solid var(--glass-b)}
+.qwrap{display:grid;grid-template-columns:1fr 230px;gap:16px}
+.qtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:var(--muted);font-size:14px}
+.timer{font-weight:700;font-size:18px;color:var(--text)}
+.qtext{font-size:17px;line-height:1.55;margin-bottom:16px}
+.opt{display:block;width:100%;text-align:left;padding:13px 15px;margin-bottom:10px;border-radius:14px;border:1px solid var(--glass-b);background:var(--input);color:var(--text);font-size:15px;cursor:pointer}
+.opt:hover{border-color:var(--a1)}.opt.sel{border-color:var(--a1);background:rgba(99,102,241,.22)}
+.opt.right{border-color:var(--ok);background:rgba(16,185,129,.2)}.opt.wrong{border-color:var(--bad);background:rgba(244,63,94,.2)}
+.nbtns{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.nav-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.nv{padding:9px 0;text-align:center;border-radius:10px;font-size:13px;cursor:pointer;background:var(--input);border:1px solid var(--glass-b)}
+.nv.done{background:var(--a1);color:#fff;border-color:var(--a1)}.nv.cur{outline:2px solid var(--a2)}
+.big{font-size:44px;font-weight:800}.expl{margin-top:10px;font-size:14px;color:var(--muted);line-height:1.5}
+.rev{padding:18px;margin-bottom:12px}
+@media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.brand{width:100%;margin-bottom:6px}.out{margin:0 0 0 auto}main{padding-top:0}.qwrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<button class="glass theme" id="themeBtn" aria-label="Toggle theme">🌙</button>
+
+<div id="auth">
+  <form class="glass card" id="authForm">
+    <h1 class="grad" id="aTitle">Welcome back</h1>
+    <p class="sub" id="aSub">Sign in to continue your UPSC MCQ practice.</p>
+    <div id="nameBox" class="hide"><label for="fn">Full name</label><input id="fn" placeholder="Your name"></div>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="email" required>
+    <label for="pw">Password</label><input id="pw" type="password" minlength="6" autocomplete="current-password" required>
+    <button class="btn" style="width:100%;margin-top:20px" id="aBtn">Sign in</button>
+    <div class="msg" id="aMsg"></div>
+    <div class="link" id="aSwitch">New here? Create an account</div>
+  </form>
+</div>
+
+<div class="app hide" id="app">
+  <aside class="glass">
+    <div class="brand grad">🎯 UPSC MCQ</div>
+    <div class="nav act" data-v="tests">📊 Dashboard</div>
+    <div class="nav" data-v="profile">👤 My Profile</div>
+    <button class="btn ghost out" id="logout">Log out</button>
+  </aside>
+  <main id="view"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL="https://bfxcvafwyddrpuuntuvr.supabase.co";
+const SUPABASE_KEY="sb_publishable_ahQLtZP2UN0Lw7DKmosjEw_N1-LVmyv";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let me=null,profile=null,S=null,tick=null,lastInput=Date.now(),pingT=null;
+
+/* theme */
+const root=document.documentElement,tb=$("themeBtn");
+function theme(t){root.setAttribute("data-theme",t);tb.textContent=t==="dark"?"☀️":"🌙"}
+let st=null;try{st=localStorage.getItem("theme")}catch(e){}
+theme(st||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+tb.onclick=()=>{const t=root.getAttribute("data-theme")==="dark"?"light":"dark";theme(t);try{localStorage.setItem("theme",t)}catch(e){}};
+
+/* auth */
+let signup=false;
+function mode(){ $("nameBox").classList.toggle("hide",!signup);
+  $("aTitle").textContent=signup?"Create account":"Welcome back";
+  $("aBtn").textContent=signup?"Sign up":"Sign in";
+  $("aSwitch").textContent=signup?"Already registered? Sign in":"New here? Create an account";
+  $("aMsg").textContent=""}
+$("aSwitch").onclick=()=>{signup=!signup;mode()};
+$("authForm").onsubmit=async e=>{
+  e.preventDefault();const m=$("aMsg");m.className="msg";m.textContent="Please wait…";
+  const email=$("em").value.trim(),password=$("pw").value;
+  const r=signup?await sb.auth.signUp({email,password,options:{data:{full_name:$("fn").value.trim()}}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error){m.textContent=r.error.message;return}
+  if(!r.data.session){m.className="msg ok";m.textContent="Account created. Check your email to confirm, then sign in.";return}
+  enter(r.data.session.user)};
+$("logout").onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+async function enter(user){
+  me=user;
+  const {data}=await sb.from("profiles").select("*").eq("id",me.id).single();
+  profile=data||{full_name:me.email};
+  $("auth").classList.add("hide");$("app").classList.remove("hide");
+  ["mousemove","keydown","touchstart","scroll","click"].forEach(ev=>addEventListener(ev,()=>lastInput=Date.now(),{passive:true}));
+  clearInterval(pingT);
+  pingT=setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastInput<60000)sb.rpc("ping_activity",{p_seconds:30})},30000);
+  go("tests")}
+document.querySelectorAll(".nav").forEach(n=>n.onclick=()=>go(n.dataset.v));
+function go(v){
+  if(S&&v!=="player"&&!confirm("Leave this test? Your answers will be lost."))return;
+  clearInterval(tick);S=null;
+  document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("act",n.dataset.v===v));
+  ({tests:viewTests,profile:viewProfile})[v]()}
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+
+/* dashboard */
+async function viewTests(){
+  const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
+  const [t,a]=await Promise.all([
+    sb.from("tests").select("id,title,description,duration_min,subjects(name),questions(count)").eq("is_published",true).order("created_at",{ascending:false}),
+    sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,submitted_at,tests(title)").order("submitted_at",{ascending:false})]);
+  const tests=t.data||[],at=a.data||[];
+  const q=at.reduce((n,x)=>n+x.correct_count+x.wrong_count+x.skipped_count,0),c=at.reduce((n,x)=>n+x.correct_count,0);
+  V.innerHTML=`<div class="hd"><h2>Hello, <span class="grad">${esc(profile.full_name)}</span> 👋</h2><p>Pick a published test to begin.</p></div>
+  <div class="stats">
+   <div class="glass stat"><small>Tests taken</small><b>${at.length}</b></div>
+   <div class="glass stat"><small>Questions attempted</small><b>${q}</b></div>
+   <div class="glass stat"><small>Accuracy</small><b>${q?Math.round(c/q*100):0}%</b></div></div>
+  <div class="glass panel"><h3>Available tests</h3><div class="tests">${tests.length?tests.map(x=>`
+   <div class="glass t"><span class="pill">${esc(x.subjects?.name||"General")}</span><b>${esc(x.title)}</b>
+   <small>${esc(x.description||"")}</small><small>${x.questions?.[0]?.count||0} questions · ${x.duration_min} min</small>
+   <button class="btn" onclick="startTest('${x.id}')">Start test</button></div>`).join(""):"<p class='sub'>No tests published yet. Please check back soon.</p>"}</div></div>
+  <div class="glass panel"><h3>Recent attempts</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Date</th><th></th></tr>
+  ${at.slice(0,8).map(x=>`<tr><td>${esc(x.tests?.title||"Practice")}</td><td>${x.score}</td><td>${x.correct_count} / ${x.wrong_count} / ${x.skipped_count}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=5>No attempts yet.</td></tr>"}</table></div></div>`}
+
+/* test player */
+async function startTest(id){
+  const [t,q]=await Promise.all([sb.from("tests").select("*").eq("id",id).single(),
+    sb.from("questions").select("id,question_text,options").eq("test_id",id).order("position")]);
+  if(!q.data||!q.data.length){alert("This test has no questions yet.");return}
+  S={test:t.data,qs:q.data,ans:{},time:{},idx:0,left:t.data.duration_min*60,mark:Date.now(),start:Date.now()};
+  clearInterval(tick);
+  tick=setInterval(()=>{S.left--;const el=$("tm");if(el)el.textContent=fmt(Math.max(S.left,0));if(S.left<=0)submit(true)},1000);
+  renderQ()}
+function lap(){const q=S.qs[S.idx];S.time[q.id]=(S.time[q.id]||0)+Math.round((Date.now()-S.mark)/1000);S.mark=Date.now()}
+function jump(i){lap();S.idx=i;renderQ()}
+function pick(o){const q=S.qs[S.idx];S.ans[q.id]=o;renderQ()}
+function clr(){delete S.ans[S.qs[S.idx].id];renderQ()}
+function renderQ(){
+  const q=S.qs[S.idx],n=S.qs.length;
+  $("view").innerHTML=`<div class="qwrap"><div class="glass panel">
+   <div class="qtop"><span>${esc(S.test.title)} · Q${S.idx+1}/${n}</span><span class="timer">⏱ <span id="tm">${fmt(Math.max(S.left,0))}</span></span></div>
+   <div class="qtext">${esc(q.question_text)}</div>
+   ${q.options.map((o,i)=>`<button class="opt ${S.ans[q.id]===i?"sel":""}" onclick="pick(${i})"><b>${"ABCD"[i]}.</b> ${esc(o)}</button>`).join("")}
+   <div class="nbtns"><button class="btn ghost" ${S.idx?"":"disabled"} onclick="jump(${S.idx-1})">← Prev</button>
+   <button class="btn ghost" onclick="clr()">Clear</button>
+   ${S.idx<n-1?`<button class="btn" onclick="jump(${S.idx+1})">Next →</button>`:`<button class="btn" onclick="submit(false)">Submit test</button>`}</div></div>
+   <div class="glass panel"><h3>Questions</h3><div class="nav-grid">${S.qs.map((x,i)=>`<div class="nv ${S.ans[x.id]!==undefined?"done":""} ${i===S.idx?"cur":""}" onclick="jump(${i})">${i+1}</div>`).join("")}</div>
+   <p class="sub" style="margin-top:14px">${Object.keys(S.ans).length} of ${n} answered</p>
+   <button class="btn" style="width:100%" onclick="submit(false)">Submit test</button></div></div>`}
+async function submit(auto){
+  if(!S)return;
+  if(!auto&&!confirm("Submit your test now?"))return;
+  lap();clearInterval(tick);
+  const body=S.qs.map(q=>({question_id:q.id,selected:S.ans[q.id]===undefined?null:S.ans[q.id],time_spent:S.time[q.id]||0}));
+  const took=Math.round((Date.now()-S.start)/1000),tid=S.test.id;S=null;
+  $("view").innerHTML='<div class="hd"><h2>Grading…</h2></div>';
+  const {data,error}=await sb.rpc("submit_attempt",{p_test_id:tid,p_mode:"test",p_time_taken:took,p_answers:body});
+  if(error){alert("Could not submit: "+error.message);viewTests();return}
+  showResult(data)}
+
+/* results + review */
+async function showResult(id){
+  const V=$("view");V.innerHTML='<div class="hd"><h2>Loading result…</h2></div>';
+  const [a,r]=await Promise.all([
+    sb.from("attempts").select("*,tests(title)").eq("id",id).single(),
+    sb.from("attempt_answers").select("selected_option,status,questions(question_text,options,position,question_keys(correct_option,explanation))").eq("attempt_id",id)]);
+  const x=a.data,rows=(r.data||[]).sort((p,q)=>(p.questions?.position||0)-(q.questions?.position||0));
+  V.innerHTML=`<div class="glass panel" style="text-align:center"><span class="pill">${esc(x.tests?.title||"Practice")}</span>
+   <div class="big grad">${x.score}</div><p class="sub">Time taken ${fmt(x.time_taken_sec)}</p>
+   <div class="stats"><div class="glass stat"><small>Correct</small><b style="color:var(--ok)">${x.correct_count}</b></div>
+   <div class="glass stat"><small>Wrong</small><b style="color:var(--bad)">${x.wrong_count}</b></div>
+   <div class="glass stat"><small>Skipped</small><b>${x.skipped_count}</b></div></div>
+   <button class="btn" style="margin-top:18px" onclick="go('tests')">Back to dashboard</button></div>
+   <h3 style="margin:4px 4px 0">Answer review</h3>
+   ${rows.map((w,i)=>{const k=w.questions?.question_keys,ok=k?k.correct_option:-1;return `<div class="glass rev">
+    <b>Q${i+1}. ${esc(w.questions?.question_text)}</b><div style="margin-top:12px">
+    ${(w.questions?.options||[]).map((o,j)=>`<div class="opt ${j===ok?"right":j===w.selected_option?"wrong":""}">${"ABCD"[j]}. ${esc(o)}${j===w.selected_option?" ← your answer":""}</div>`).join("")}</div>
+    ${w.status==="skipped"?'<span class="pill">Skipped</span>':""}
+    ${k?.explanation?`<div class="expl">💡 ${esc(k.explanation)}</div>`:""}</div>`}).join("")}`}
+
+/* profile */
+async function viewProfile(){
+  const {data:at}=await sb.from("attempts").select("score,correct_count,wrong_count,skipped_count");
+  const list=at||[],q=list.reduce((n,x)=>n+x.correct_count+x.wrong_count+x.skipped_count,0),c=list.reduce((n,x)=>n+x.correct_count,0);
+  $("view").innerHTML=`<div class="hd"><h2>My profile</h2><p>${esc(me.email)} · ${esc(profile.role||"student")}</p></div>
+  <div class="stats"><div class="glass stat"><small>Tests taken</small><b>${list.length}</b></div>
+   <div class="glass stat"><small>Accuracy</small><b>${q?Math.round(c/q*100):0}%</b></div></div>
+  <form class="glass panel" id="pf" style="max-width:480px"><h3>Edit details</h3>
+   <label for="pn">Full name</label><input id="pn" value="${esc(profile.full_name||"")}">
+   <label for="py">Target exam year</label><input id="py" type="number" min="2026" max="2040" value="${profile.target_year||""}">
+   <button class="btn" style="margin-top:18px">Save changes</button><div class="msg" id="pm"></div></form>`;
+  $("pf").onsubmit=async e=>{e.preventDefault();
+    const u={full_name:$("pn").value.trim(),target_year:$("py").value?+$("py").value:null};
+    const {error}=await sb.from("profiles").update(u).eq("id",me.id);
+    $("pm").className=error?"msg":"msg ok";$("pm").textContent=error?error.message:"Saved.";
+    if(!error)Object.assign(profile,u)}}
+
+(async()=>{const {data:{session}}=await sb.auth.getSession();if(session)enter(session.user)})();
+</script>
+</body>
+</html>
