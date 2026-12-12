@@ -53,7 +53,23 @@ main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:50px}
 .nv.done{background:var(--a1);color:#fff;border-color:var(--a1)}.nv.cur{outline:2px solid var(--a2)}
 .big{font-size:44px;font-weight:800}.expl{margin-top:10px;font-size:14px;color:var(--muted);line-height:1.5}
 .rev{padding:18px;margin-bottom:12px}
-@media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.brand{width:100%;margin-bottom:6px}.out{margin:0 0 0 auto}main{padding-top:0}.qwrap{grid-template-columns:1fr}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:50;padding:12px 20px;font-size:14px;max-width:90vw}
+body{padding-top:env(safe-area-inset-top,0px)}
+@media(max-width:860px){
+ .app{grid-template-columns:1fr;padding:10px;gap:12px}
+ aside{position:sticky;top:8px;z-index:5;height:auto;flex-direction:row;align-items:center;gap:4px;padding:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ aside::-webkit-scrollbar{display:none}
+ .brand{width:auto;margin:0 8px 0 4px;flex:none;font-size:16px}
+ .nav{white-space:nowrap;flex:none;padding:11px 14px;min-height:44px}
+ .out{margin:0 0 0 auto;flex:none;white-space:nowrap}
+ main{padding-top:0;gap:12px}
+ .hd h2{font-size:22px}.panel{padding:16px}.stat{padding:14px}.stat b{font-size:24px}
+ .qwrap{grid-template-columns:1fr}.qtext{font-size:16px}.opt{padding:14px;font-size:16px}
+ .nav-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}.nv{padding:12px 0}
+ .btn{min-height:44px}input,select,textarea{font-size:16px}
+ .theme{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:14px;width:48px;height:48px}
+ .tests{grid-template-columns:1fr}.card{padding:28px 22px}
+}
 </style>
 </head>
 <body>
@@ -69,10 +85,19 @@ main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:50px}
     <label for="pw">Password</label><input id="pw" type="password" minlength="6" autocomplete="current-password" required>
     <button class="btn" style="width:100%;margin-top:20px" id="aBtn">Sign in</button>
     <div class="msg" id="aMsg"></div>
+    <div class="link" id="aForgot">Forgot password?</div>
+    <div class="link hide" id="aResend">Resend confirmation email</div>
     <div class="link" id="aSwitch">New here? Create an account</div>
+  </form>
+  <form class="glass card hide" id="recForm">
+    <h1 class="grad">Set new password</h1><p class="sub">Choose a new password for your account.</p>
+    <label for="np">New password</label><input id="np" type="password" minlength="6" autocomplete="new-password" required>
+    <label for="np2">Confirm password</label><input id="np2" type="password" minlength="6" autocomplete="new-password" required>
+    <button class="btn" style="width:100%;margin-top:20px">Update password</button><div class="msg" id="rMsg"></div>
   </form>
 </div>
 
+<div id="toast" class="glass hide" role="status"></div>
 <div class="app hide" id="app">
   <aside class="glass">
     <div class="brand grad">🎯 UPSC MCQ</div>
@@ -104,8 +129,34 @@ theme(st||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
 tb.onclick=()=>{const t=root.getAttribute("data-theme")==="dark"?"light":"dark";theme(t);try{localStorage.setItem("theme",t)}catch(e){}};
 
 /* auth */
+const REDIR=location.origin+location.pathname;
+let recovering=/type=recovery/.test(location.hash);
+const confirmed=/type=(signup|email)/.test(location.hash);
+const hashErr=(location.hash.match(/error_description=([^&]+)/)||[])[1];
+function toast(t){const e=$("toast");e.textContent=t;e.classList.remove("hide");setTimeout(()=>e.classList.add("hide"),4500)}
+function showRecovery(){recovering=true;$("authForm").classList.add("hide");$("recForm").classList.remove("hide");$("auth").classList.remove("hide");$("app").classList.add("hide")}
+sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")showRecovery()});
+if(recovering)showRecovery();
+if(hashErr){$("aMsg").textContent=decodeURIComponent(hashErr.replace(/\+/g," "));history.replaceState(null,"",location.pathname)}
+$("aForgot").onclick=async()=>{const m=$("aMsg"),email=$("em").value.trim();m.className="msg";
+  if(!email){m.textContent="Enter your email above first.";return}
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:REDIR});
+  if(error){m.textContent=error.message;return}
+  m.className="msg ok";m.textContent="If that email is registered, a reset link is on its way."};
+$("aResend").onclick=async()=>{const m=$("aMsg"),email=$("em").value.trim();m.className="msg";
+  if(!email){m.textContent="Enter your email above first.";return}
+  const {error}=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:REDIR}});
+  if(error){m.textContent=error.message;return}
+  m.className="msg ok";m.textContent="Confirmation email sent again. Please check your inbox and spam folder."};
+$("recForm").onsubmit=async e=>{e.preventDefault();const m=$("rMsg");m.className="msg";
+  if($("np").value!==$("np2").value){m.textContent="Passwords do not match.";return}
+  const {data,error}=await sb.auth.updateUser({password:$("np").value});
+  if(error){m.textContent=error.message;return}
+  recovering=false;history.replaceState(null,"",location.pathname);
+  $("recForm").classList.add("hide");$("authForm").classList.remove("hide");
+  toast("Password updated.");enter(data.user)};
 let signup=false;
-function mode(){ $("nameBox").classList.toggle("hide",!signup);
+function mode(){ $("nameBox").classList.toggle("hide",!signup);$("aForgot").classList.toggle("hide",signup);$("aResend").classList.add("hide");
   $("aTitle").textContent=signup?"Create account":"Welcome back";
   $("aBtn").textContent=signup?"Sign up":"Sign in";
   $("aSwitch").textContent=signup?"Already registered? Sign in":"New here? Create an account";
@@ -114,9 +165,9 @@ $("aSwitch").onclick=()=>{signup=!signup;mode()};
 $("authForm").onsubmit=async e=>{
   e.preventDefault();const m=$("aMsg");m.className="msg";m.textContent="Please wait…";
   const email=$("em").value.trim(),password=$("pw").value;
-  const r=signup?await sb.auth.signUp({email,password,options:{data:{full_name:$("fn").value.trim()}}}):await sb.auth.signInWithPassword({email,password});
-  if(r.error){m.textContent=r.error.message;return}
-  if(!r.data.session){m.className="msg ok";m.textContent="Account created. Check your email to confirm, then sign in.";return}
+  const r=signup?await sb.auth.signUp({email,password,options:{data:{full_name:$("fn").value.trim()},emailRedirectTo:REDIR}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error){m.textContent=r.error.message;$("aResend").classList.toggle("hide",!/confirm/i.test(r.error.message));return}
+  if(!r.data.session){m.className="msg ok";m.textContent="Account created. Check your email and click the confirmation link, then sign in.";$("aResend").classList.remove("hide");return}
   enter(r.data.session.user)};
 $("logout").onclick=async()=>{await sb.auth.signOut();location.reload()};
 
@@ -401,7 +452,7 @@ async function startRetry(){
   tick=setInterval(()=>{S.left--;const el=$("tm");if(el)el.textContent=fmt(Math.max(S.left,0));if(S.left<=0)submit(true)},1000);
   renderQ()}
 
-(async()=>{const {data:{session}}=await sb.auth.getSession();if(session)enter(session.user)})();
+(async()=>{const {data:{session}}=await sb.auth.getSession();if(session&&!recovering){enter(session.user);if(confirmed)toast("Email confirmed. Welcome!")}})();
 </script>
 </body>
 </html>
