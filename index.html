@@ -77,6 +77,8 @@ main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-top:50px}
   <aside class="glass">
     <div class="brand grad">🎯 UPSC MCQ</div>
     <div class="nav act" data-v="tests">📊 Dashboard</div>
+    <div class="nav" data-v="reports">📈 My Reports</div>
+    <div class="nav" data-v="retry">🔁 Retry Mistakes</div>
     <div class="nav" data-v="profile">👤 My Profile</div>
     <div class="nav adm hide" data-v="atests">🛠 Manage Tests</div>
     <div class="nav adm hide" data-v="ausers">👥 Users</div>
@@ -133,7 +135,7 @@ function go(v){
   if(S&&v!=="player"&&!confirm("Leave this test? Your answers will be lost."))return;
   clearInterval(tick);S=null;
   document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("act",n.dataset.v===v));
-  ({tests:viewTests,profile:viewProfile,atests:viewATests,ausers:viewAUsers})[v]()}
+  ({tests:viewTests,reports:viewReports,retry:viewRetry,profile:viewProfile,atests:viewATests,ausers:viewAUsers})[v]()}
 const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 
 /* dashboard */
@@ -188,7 +190,7 @@ async function submit(auto){
   const body=S.qs.map(q=>({question_id:q.id,selected:S.ans[q.id]===undefined?null:S.ans[q.id],time_spent:S.time[q.id]||0}));
   const took=Math.round((Date.now()-S.start)/1000),tid=S.test.id;S=null;
   $("view").innerHTML='<div class="hd"><h2>Grading…</h2></div>';
-  const {data,error}=await sb.rpc("submit_attempt",{p_test_id:tid,p_mode:"test",p_time_taken:took,p_answers:body});
+  const {data,error}=await sb.rpc("submit_attempt",{p_test_id:tid,p_mode:tid?"test":"retry",p_time_taken:took,p_answers:body});
   if(error){alert("Could not submit: "+error.message);viewTests();return}
   showResult(data)}
 
@@ -340,6 +342,64 @@ async function viewAUser(uid){
   <div class="glass panel"><h3>Attempts</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Time</th><th>Date</th><th></th></tr>
   ${(a.data||[]).map(r=>`<tr><td>${esc(r.tests?.title||"Practice")}</td><td>${r.score}</td><td>${r.correct_count} / ${r.wrong_count} / ${r.skipped_count}</td><td>${fmt(r.time_taken_sec)}</td><td>${new Date(r.submitted_at).toLocaleDateString()}</td>
    <td><a class="link" onclick="showResult('${r.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts.</td></tr>"}</table></div></div>`}
+
+/* ===== reports + retry ===== */
+async function viewReports(){
+  const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
+  const [a,w,s]=await Promise.all([
+    sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,submitted_at,tests(title)").eq("user_id",me.id).order("submitted_at"),
+    sb.from("attempt_answers").select("status,time_spent_sec,questions(subjects(name))").eq("user_id",me.id),
+    sb.from("activity_sessions").select("day,active_seconds").eq("user_id",me.id).order("day",{ascending:false}).limit(14)]);
+  const at=a.data||[],ans=w.data||[],act=s.data||[];
+  if(!at.length){V.innerHTML='<div class="hd"><h2>My reports</h2><p>Attempt a test to see your performance here.</p></div>';return}
+  const pct=x=>{const t=x.correct_count+x.wrong_count+x.skipped_count;return t?Math.round(x.correct_count/t*100):0};
+  const rec=at.slice(-15),n=rec.length;
+  const xy=rec.map((x,i)=>[n>1?20+i*360/(n-1):200,120-pct(x)]);
+  const agg={};let secs=0;
+  ans.forEach(r=>{const k=r.questions?.subjects?.name||"Other";agg[k]=agg[k]||{c:0,t:0};agg[k].t++;if(r.status==="correct")agg[k].c++;secs+=r.time_spent_sec||0});
+  const subs=Object.keys(agg).map(k=>({k,p:Math.round(agg[k].c/agg[k].t*100),t:agg[k].t})).sort((p,q)=>p.p-q.p);
+  const tot=ans.length,cor=ans.filter(r=>r.status==="correct").length;
+  const maxA=Math.max(1,...act.map(d=>d.active_seconds));
+  V.innerHTML=`<div class="hd"><h2>My reports</h2><p>Track how your preparation is trending.</p></div>
+  <div class="stats"><div class="glass stat"><small>Accuracy</small><b>${tot?Math.round(cor/tot*100):0}%</b></div>
+   <div class="glass stat"><small>Best score</small><b>${Math.max(...at.map(x=>x.score))}</b></div>
+   <div class="glass stat"><small>Avg time / question</small><b>${tot?Math.round(secs/tot):0}s</b></div>
+   <div class="glass stat"><small>Active time (14 days)</small><b>${hm(act.reduce((p,d)=>p+d.active_seconds,0))}</b></div></div>
+  <div class="glass panel"><h3>Accuracy trend (last ${n} attempts)</h3>
+   <svg viewBox="0 0 400 140" style="width:100%;height:auto"><line x1="20" y1="20" x2="380" y2="20" stroke="currentColor" opacity=".12"/><line x1="20" y1="70" x2="380" y2="70" stroke="currentColor" opacity=".12"/><line x1="20" y1="120" x2="380" y2="120" stroke="currentColor" opacity=".2"/>
+   <polyline fill="none" stroke="#6366f1" stroke-width="3" stroke-linejoin="round" points="${xy.map(p=>p.join(",")).join(" ")}"/>
+   ${xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#ec4899"><title>${pct(rec[i])}% · ${esc(rec[i].tests?.title||"Practice")}</title></circle>`).join("")}
+   <text x="2" y="24" font-size="9" fill="currentColor" opacity=".6">100%</text><text x="6" y="124" font-size="9" fill="currentColor" opacity=".6">0%</text></svg></div>
+  <div class="glass panel"><h3>Subject-wise accuracy</h3>${subs.map((x,i)=>`<div style="margin-bottom:14px;font-size:14px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${i===0&&subs.length>1?"⚠️ ":""}${esc(x.k)} <small class="sub">(${x.t} qs)</small></span><b>${x.p}%</b></div>
+   <div style="height:8px;border-radius:8px;background:var(--input)"><div style="height:100%;width:${x.p}%;border-radius:8px;background:linear-gradient(90deg,var(--a1),var(--a2))"></div></div></div>`).join("")}
+   ${subs.length>1?`<p class="sub">Your weakest area is <b>${esc(subs[0].k)}</b>. Try the Retry Mistakes page to practise it.</p>`:""}</div>
+  <div class="glass panel"><h3>Daily active time</h3>${act.map(d=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px"><span style="width:84px;color:var(--muted)">${d.day.slice(5)}</span>
+   <div style="flex:1;height:8px;border-radius:8px;background:var(--input)"><div style="height:100%;width:${Math.round(d.active_seconds/maxA*100)}%;border-radius:8px;background:var(--a3)"></div></div><b style="width:56px;text-align:right">${hm(d.active_seconds)}</b></div>`).join("")||"<p class='sub'>No activity recorded yet.</p>"}</div>
+  <div class="glass panel"><h3>All attempts</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>Accuracy</th><th>Date</th><th></th></tr>
+  ${at.slice().reverse().map(x=>`<tr><td>${esc(x.tests?.title||"Retry practice")}</td><td>${x.score}</td><td>${pct(x)}%</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")}</table></div></div>`}
+
+let RETRY=[];
+async function viewRetry(){
+  const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
+  const {data}=await sb.from("attempt_answers").select("question_id,status,attempts(submitted_at)").eq("user_id",me.id);
+  const last={};
+  (data||[]).forEach(r=>{const t=r.attempts?.submitted_at||"";if(!last[r.question_id]||t>last[r.question_id].t)last[r.question_id]={t,s:r.status}});
+  RETRY=Object.keys(last).filter(k=>last[k].s!=="correct");
+  const wr=RETRY.filter(k=>last[k].s==="wrong").length,sk=RETRY.length-wr;
+  V.innerHTML=`<div class="hd"><h2>Retry mistakes</h2><p>Questions you got wrong or skipped, until you answer them correctly.</p></div>
+  <div class="stats"><div class="glass stat"><small>To revisit</small><b>${RETRY.length}</b></div><div class="glass stat"><small>Wrong</small><b style="color:var(--bad)">${wr}</b></div><div class="glass stat"><small>Skipped</small><b>${sk}</b></div></div>
+  ${RETRY.length?`<div class="glass panel" style="max-width:420px"><h3>Start a practice set</h3><label>Number of questions</label>
+   <input id="rn" type="number" min="1" max="${RETRY.length}" value="${Math.min(20,RETRY.length)}">
+   <button class="btn" style="margin-top:16px" onclick="startRetry()">Start practice</button></div>`:`<div class="glass panel"><p class="sub">Nothing to retry. Complete a test, or you have answered everything correctly. 🎉</p></div>`}`}
+async function startRetry(){
+  const n=Math.max(1,Math.min(RETRY.length,+$("rn").value||1));
+  const ids=RETRY.slice().sort(()=>Math.random()-.5).slice(0,n);
+  const {data}=await sb.from("questions").select("id,question_text,options").in("id",ids);
+  if(!data||!data.length){alert("These questions are no longer available.");return}
+  S={test:{id:null,title:"Retry mistakes",duration_min:data.length},qs:data,ans:{},time:{},idx:0,left:data.length*60,mark:Date.now(),start:Date.now()};
+  clearInterval(tick);
+  tick=setInterval(()=>{S.left--;const el=$("tm");if(el)el.textContent=fmt(Math.max(S.left,0));if(S.left<=0)submit(true)},1000);
+  renderQ()}
 
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(session)enter(session.user)})();
 </script>
