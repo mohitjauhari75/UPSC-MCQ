@@ -37,9 +37,9 @@ input:focus{border-color:var(--a1);box-shadow:0 0 0 3px var(--ring)}
 .link{color:var(--a1);cursor:pointer;font-size:13px;text-align:center;margin-top:16px}
 .app{position:relative;z-index:1;display:grid;grid-template-columns:196px 1fr;gap:14px;padding:14px;min-height:100vh}
 aside{padding:14px 10px;display:flex;flex-direction:column;gap:4px;position:sticky;top:14px;height:calc(100vh - 28px)}
-.brand{font-weight:800;font-size:19px;margin:0 8px 10px}
-.nav{padding:9px 12px;border-radius:11px;color:var(--muted);cursor:pointer;font-size:14px}.nav.act,.nav:hover{background:var(--glass-b);color:var(--text)}
-.out{margin-top:auto}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;margin:0 6px 10px}
+.nav{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:11px;color:var(--muted);cursor:pointer;font-size:14px}.nav.act,.nav:hover{background:var(--glass-b);color:var(--text)}
+.out{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px}
 main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .hd h2{margin:0;font-size:22px}.hd p{margin:4px 0 0;color:var(--muted);font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
@@ -72,11 +72,18 @@ body{padding-top:env(safe-area-inset-top,0px)}
 .avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .avb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:2px solid transparent;background:var(--input);color:var(--text);cursor:pointer;font-size:12px}
 .avb:hover{border-color:var(--glass-b)}.avb.on{border-color:var(--a1);box-shadow:0 0 0 3px var(--ring)}
+i[data-ic]{display:inline-flex;font-style:normal;flex:none}.ic{flex:none}
+.logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a1),var(--a2));color:var(--on-accent);flex:none}
+.nav .ic{opacity:.8}.nav.act .ic,.nav:hover .ic{opacity:1}.nav.act .ic{color:var(--a1)}
+.timer{display:inline-flex;align-items:center;gap:6px}.expl{display:flex;gap:8px;align-items:flex-start}.expl .ic{color:var(--a2);margin-top:2px}
+.okc{color:var(--ok);display:inline-flex;vertical-align:middle}.warn{color:var(--a2);display:inline-flex;vertical-align:middle}.best{color:var(--a2);display:inline-flex;vertical-align:middle;margin-left:5px}
+.topbar,.scrim,.dclose{display:none}
+body.noscroll{overflow:hidden}
 #themeMenu{position:fixed;z-index:60;padding:6px;min-width:214px;background:var(--opt-bg)}
 .tm{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--text);padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px;text-align:left}
 .tm:hover,.tm.on{background:var(--glass-b)}.tm.on::after{content:"✓";margin-left:auto;color:var(--a1);font-weight:700}
 .sw{width:22px;height:22px;border-radius:7px;border:1px solid var(--glass-b);flex:none}
-.theme.inline{position:static;width:auto;height:auto;border-radius:11px;padding:9px 12px;font-size:13.5px;display:block;text-align:left;box-shadow:none;cursor:pointer;margin-top:4px}
+.theme.inline{position:static;width:auto;height:auto;border-radius:11px;padding:9px 12px;font-size:14px;display:flex;align-items:center;gap:11px;text-align:left;box-shadow:none;cursor:pointer;margin-top:4px}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.f2 .span2{grid-column:1/-1}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}.mini>div{padding:9px 13px}.mini small{color:var(--muted);font-size:12px}.mini b{display:block;font-size:19px;margin-top:1px}
@@ -87,19 +94,22 @@ body{padding-top:env(safe-area-inset-top,0px)}
 @media(min-width:861px){.navp summary{pointer-events:none}.navp summary::after{content:""}.qsub{display:none}}
 @media(max-width:860px){
  .app{grid-template-columns:1fr;padding:10px;gap:12px}
- aside{position:sticky;top:8px;z-index:5;height:auto;flex-direction:row;align-items:center;gap:4px;padding:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
- aside::-webkit-scrollbar{display:none}
- .brand{width:auto;margin:0 8px 0 4px;flex:none;font-size:16px}
- .nav{white-space:nowrap;flex:none;padding:11px 14px;min-height:44px}
- .out{margin:0 0 0 auto;flex:none;white-space:nowrap}
+ .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:30;padding:7px 10px;font-size:16px}
+ .burger{background:var(--input);border:1px solid var(--glass-b);color:var(--text);width:42px;height:42px;border-radius:11px;display:grid;place-items:center;cursor:pointer;padding:0}
+ #side{position:fixed;top:0;left:0;bottom:0;height:auto;width:276px;max-width:84vw;z-index:50;transform:translateX(-110%);transition:transform .25s ease;border-radius:0 18px 18px 0;overflow-y:auto;gap:4px;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px));background:var(--opt-bg)}
+ #side.open{transform:none}
+ .dclose{display:grid;place-items:center;margin-left:auto;width:38px;height:38px;border-radius:10px;border:0;background:var(--input);color:var(--text);cursor:pointer;padding:0}
+ .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:45;opacity:0;pointer-events:none;transition:opacity .25s}
+ .scrim.on{opacity:1;pointer-events:auto}
+ .nav{min-height:46px;font-size:15px}
  main{gap:10px}
  .hd h2{font-size:20px}.panel{padding:13px}.stat{padding:11px 13px}.stat b{font-size:22px}
  .qwrap{grid-template-columns:1fr}.navp{order:-1}.qtext{font-size:16px}.opt{padding:12px;font-size:15.5px}
  .nav-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}.nv{padding:12px 0}
  .btn{min-height:44px}input,select,textarea{font-size:16px}
  .theme:not(.inline){top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:14px;width:48px;height:48px}
- .theme.inline{flex:none;white-space:nowrap;min-height:44px;margin:0}
- .card{padding:28px 22px}.chip{flex:none;margin:0 4px 0 0;padding:4px}.chip .nm{display:none}.avgrid{grid-template-columns:repeat(3,1fr)}.f2,.cols2,.g2{grid-template-columns:1fr}
+ .theme.inline{min-height:46px;margin:2px 0 0;font-size:15px}
+ .card{padding:28px 22px}.chip{padding:8px 10px;margin-bottom:8px}.avgrid{grid-template-columns:repeat(3,1fr)}.f2,.cols2,.g2{grid-template-columns:1fr}
  .trow{flex-wrap:wrap}.tinfo{flex:1 1 100%}.tinfo small{white-space:normal}.trow .btn{margin-left:auto}
 }
 .seg{display:inline-flex;background:var(--input);border:1px solid var(--glass-b);border-radius:12px;padding:3px;gap:2px}.seg button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}.seg button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:var(--on-accent)}
@@ -107,7 +117,7 @@ body{padding-top:env(safe-area-inset-top,0px)}
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div>
-<button class="glass theme" id="themeBtn" aria-label="Toggle theme">🌙</button>
+<button class="glass theme" id="themeBtn" aria-label="Choose theme"><i data-ic="palette" data-s="19"></i></button>
 
 <div id="auth">
   <form class="glass card" id="authForm">
@@ -132,17 +142,23 @@ body{padding-top:env(safe-area-inset-top,0px)}
 
 <div id="themeMenu" class="glass hide" role="menu"></div>
 <div id="toast" class="glass hide" role="status"></div>
+<div class="scrim" id="scrim"></div>
 <div class="app hide" id="app">
+  <header class="topbar glass">
+    <button class="burger" id="burger" aria-label="Open menu"><i data-ic="menu" data-s="22"></i></button>
+    <span class="logo"><i data-ic="target" data-s="17"></i></span><b id="ptitle">Dashboard</b>
+  </header>
   <aside class="glass" id="side">
-    <div class="brand grad">🎯 UPSC MCQ</div>
-    <div class="chip" id="chip" onclick="go('profile')" title="My profile"></div>
-    <div class="nav act" data-v="tests">📊 Dashboard</div>
-    <div class="nav" data-v="reports">📈 My Reports</div>
-    <div class="nav" data-v="retry">🔁 Retry Mistakes</div>
-    <div class="nav" data-v="profile">👤 My Profile</div>
-    <div class="nav adm hide" data-v="atests">🛠 Manage Tests</div>
-    <div class="nav adm hide" data-v="ausers">👥 Users</div>
-    <button class="btn ghost out" id="logout">Log out</button>
+    <div class="brand"><span class="logo"><i data-ic="target" data-s="18"></i></span><span class="grad">UPSC MCQ</span>
+      <button class="dclose" id="dclose" aria-label="Close menu"><i data-ic="close" data-s="20"></i></button></div>
+    <div class="chip" id="chip" onclick="closeDrawer();go('profile')" title="My profile"></div>
+    <div class="nav act" data-v="tests"><i data-ic="dashboard"></i><span>Dashboard</span></div>
+    <div class="nav" data-v="reports"><i data-ic="reports"></i><span>My Reports</span></div>
+    <div class="nav" data-v="retry"><i data-ic="retry"></i><span>Retry Mistakes</span></div>
+    <div class="nav" data-v="profile"><i data-ic="user"></i><span>My Profile</span></div>
+    <div class="nav adm hide" data-v="atests"><i data-ic="tests"></i><span>Manage Tests</span></div>
+    <div class="nav adm hide" data-v="ausers"><i data-ic="users"></i><span>Users</span></div>
+    <button class="btn ghost out" id="logout"><i data-ic="logout"></i><span>Log out</span></button>
   </aside>
   <main id="view"></main>
 </div>
@@ -162,6 +178,25 @@ async function api(path,opt={}){
   if(!r.ok)throw new Error(j.error||"Request failed ("+r.status+")");return j}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICONS={
+ dashboard:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+ reports:'<path d="M4 20V11M10 20V4M16 20v-6M3 20.5h18"/>',
+ retry:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ tests:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
+ palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-.7-.4-1.2-.8-1.7-.4-.5-.7-1-.7-1.6 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7" r="1" fill="currentColor"/>',
+ logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
+ menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+ timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/>',
+ trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+ bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+ alert:'<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.6v.01"/>'};
+const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||""}</svg>`;
+document.querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=ic(e.dataset.ic,+e.dataset.s||18)});
 const AVATARS=[["panda","🐼","Panda","#e8eaf0"],["fox","🦊","Fox","#ffe0c2"],["cat","🐱","Kitty","#fde7b0"],["dog","🐶","Puppy","#f3dcc4"],
   ["bunny","🐰","Bunny","#fbd3e4"],["koala","🐨","Koala","#d9dfe8"],["lion","🦁","Lion","#ffe3a3"],["tiger","🐯","Tiger","#ffd2a8"],
   ["frog","🐸","Froggy","#cdeec0"],["penguin","🐧","Penguin","#cfe4fb"],["hamster","🐹","Hamster","#fde0cc"],["unicorn","🦄","Unicorn","#e6d6fb"]];
@@ -176,7 +211,7 @@ const THEMES=[["light","Aurora Light","linear-gradient(135deg,#e0e7ff,#fce7f3)"]
   ["pista","Pastel Pista Green","linear-gradient(135deg,#eef9db,#8cc56a)"]];
 const okTheme=t=>THEMES.some(x=>x[0]===t);
 function theme(t){if(!okTheme(t))t="light";root.setAttribute("data-theme",t);
-  tb.textContent="🎨"+(tb.classList.contains("inline")?" Theme":"");
+  tb.innerHTML=ic("palette",19)+(tb.classList.contains("inline")?"<span>Theme</span>":"");
   document.querySelectorAll("#themeMenu .tm").forEach(b=>b.classList.toggle("on",b.dataset.t===t))}
 function closeMenu(){$("themeMenu").classList.add("hide")}
 function pickTheme(t){theme(t);try{localStorage.setItem("theme",t)}catch(e){}closeMenu();
@@ -189,7 +224,7 @@ tb.onclick=e=>{e.stopPropagation();const m=$("themeMenu");
   m.style.left=m.style.right=m.style.top=m.style.bottom="auto";
   if(r.left>innerWidth/2)m.style.right=Math.max(8,innerWidth-r.right)+"px";else m.style.left=Math.max(8,r.left)+"px";
   if(r.top>innerHeight/2)m.style.bottom=(innerHeight-r.top+6)+"px";else m.style.top=(r.bottom+6)+"px"};
-document.addEventListener("click",closeMenu);addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
+document.addEventListener("click",closeMenu);addEventListener("keydown",e=>{if(e.key==="Escape"){closeMenu();if(typeof closeDrawer==="function")closeDrawer()}});
 let st=null;try{st=localStorage.getItem("theme")}catch(e){}
 theme(okTheme(st)?st:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
 
@@ -249,11 +284,16 @@ async function enter(user){
   clearInterval(pingT);
   pingT=setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastInput<60000)sb.rpc("ping_activity",{p_seconds:30})},30000);
   go("tests")}
-document.querySelectorAll(".nav").forEach(n=>n.onclick=()=>go(n.dataset.v));
+function openDrawer(){$("side").classList.add("open");$("scrim").classList.add("on");document.body.classList.add("noscroll")}
+function closeDrawer(){$("side").classList.remove("open");$("scrim").classList.remove("on");document.body.classList.remove("noscroll")}
+$("burger").onclick=openDrawer;$("scrim").onclick=closeDrawer;$("dclose").onclick=closeDrawer;
+addEventListener("resize",()=>{if(innerWidth>860)closeDrawer()});
+document.querySelectorAll(".nav").forEach(n=>n.onclick=()=>{closeDrawer();go(n.dataset.v)});
 function go(v){
   if(S&&v!=="player"&&!confirm("Leave this test? Your answers will be lost."))return;
   clearInterval(tick);S=null;
   document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("act",n.dataset.v===v));
+  const nv=document.querySelector('.nav[data-v="'+v+'"]');if(nv)$("ptitle").textContent=nv.textContent.trim();
   ({tests:viewTests,reports:viewReports,retry:viewRetry,profile:viewProfile,atests:viewATests,ausers:viewAUsers})[v]()}
 const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 
@@ -284,7 +324,7 @@ async function viewTests(){
   const used={},best={};
   all.forEach(x=>{if(x.mode==="test"&&x.test_ref){used[x.test_ref]=(used[x.test_ref]||0)+1;if(best[x.test_ref]===undefined||x.score>best[x.test_ref])best[x.test_ref]=x.score}});
   const q=at.reduce((n,x)=>n+x.correct_count+x.wrong_count+x.skipped_count,0),c=at.reduce((n,x)=>n+x.correct_count,0);
-  V.innerHTML=`<div class="hd"><h2 style="display:flex;align-items:center;gap:10px">${av(profile.avatar_url,38)}<span>Hello, <span class="grad">${esc(profile.full_name)}</span> 👋</span></h2><p>Pick a published test to begin.</p></div>
+  V.innerHTML=`<div class="hd"><h2 style="display:flex;align-items:center;gap:10px">${av(profile.avatar_url,38)}<span>Hello, <span class="grad">${esc(profile.full_name)}</span></span></h2><p>Pick a published test to begin.</p></div>
   <div class="stats">
    <div class="glass stat"><small>Tests taken</small><b>${at.length}</b></div>
    <div class="glass stat"><small>Questions attempted</small><b>${q}</b></div>
@@ -294,8 +334,8 @@ async function viewTests(){
    <div class="tmeta"><span class="pill">${u} / ${x.max_attempts} attempts</span>${u?`<span class="pill">Best ${best[x.id]}</span>`:""}</div>
    ${ok?`<button class="btn sm" onclick="startTest('${x.id}')">${u?"Retake":"Start"}</button>`:`<button class="btn ghost sm" disabled>Limit reached</button>`}</div>`}).join(""):(err?"":"<p class='sub'>No tests published yet. Please check back soon.</p>")}</div></div>
   <div class="glass panel"><h3 style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">${VIEW==="best"?"Best attempt per test":"Recent attempts"} ${all.length?viewToggle("viewTests"):""}</h3>
-  <div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Time</th><th>Date</th><th></th></tr>
-  ${rowsFor(all).slice(0,10).map(x=>`<tr><td>${esc(x.test_title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?" 🏆":""}</td><td>${x.score}</td><td>${x.correct_count} / ${x.wrong_count} / ${x.skipped_count}</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts yet.</td></tr>"}</table></div></div>`}
+  <div class="tbl"><table><tr><th>Test</th><th>Score</th><th>Right / Wrong / Skip</th><th>Time</th><th>Date</th><th></th></tr>
+  ${rowsFor(all).slice(0,10).map(x=>`<tr><td>${esc(x.test_title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?`<span class="best">${ic("trophy",14)}</span>`:""}</td><td>${x.score}</td><td>${x.correct_count} / ${x.wrong_count} / ${x.skipped_count}</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts yet.</td></tr>"}</table></div></div>`}
 
 /* test player */
 async function startTest(id){
@@ -312,7 +352,7 @@ function clr(){delete S.ans[S.qs[S.idx].id];renderQ()}
 function renderQ(){
   const q=S.qs[S.idx],n=S.qs.length,wide=matchMedia("(min-width:861px)").matches;
   $("view").innerHTML=`<div class="qwrap"><div class="glass panel">
-   <div class="qtop"><span>${esc(S.test.title)} · Q${S.idx+1}/${n}</span><span style="display:flex;gap:10px;align-items:center"><span class="timer">⏱ <span id="tm">${fmt(Math.max(S.left,0))}</span></span><button class="btn sm qsub" onclick="submit(false)">Submit</button></span></div>
+   <div class="qtop"><span>${esc(S.test.title)} · Q${S.idx+1}/${n}</span><span style="display:flex;gap:10px;align-items:center"><span class="timer">${ic("timer",17)}<span id="tm">${fmt(Math.max(S.left,0))}</span></span><button class="btn sm qsub" onclick="submit(false)">Submit</button></span></div>
    <div class="qtext">${esc(q.question_text)}</div>
    ${q.options.map((o,i)=>`<button class="opt ${S.ans[q.id]===i?"sel":""}" onclick="pick(${i})"><b>${"ABCD"[i]}.</b> ${esc(o)}</button>`).join("")}
    <div class="nbtns"><button class="btn ghost" ${S.idx?"":"disabled"} onclick="jump(${S.idx-1})">← Prev</button>
@@ -348,7 +388,7 @@ async function showResult(id){
     <b>Q${i+1}. ${esc(w.question_text)}</b><div style="margin-top:12px">
     ${(w.options||[]).map((o,j)=>`<div class="opt ${j===w.correct?"right":j===w.selected?"wrong":""}">${"ABCD"[j]}. ${esc(o)}${j===w.selected?" ← your answer":""}</div>`).join("")}</div>
     ${w.status==="skipped"?'<span class="pill">Skipped</span>':""}
-    ${w.explanation?`<div class="expl">💡 ${esc(w.explanation)}</div>`:""}</div>`).join("")||"<p class='sub'>Review is not available for this attempt.</p>"}`}
+    ${w.explanation?`<div class="expl">${ic("bulb",16)}<span>${esc(w.explanation)}</span></div>`:""}</div>`).join("")||"<p class='sub'>Review is not available for this attempt.</p>"}`}
 
 /* profile */
 async function viewProfile(){
@@ -446,7 +486,7 @@ async function viewQ(id){
    <input type="file" id="csvf" accept=".csv,text/csv"><label>…or paste rows</label><textarea id="csvt" style="min-height:90px"></textarea>
    <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" id="csvgo">Import questions</button><span class="msg" id="cm" style="margin:0"></span></div></div></div>
   <div class="glass panel"><h3>Questions</h3>${qs.map((x,i)=>`<div style="padding:12px 0;border-top:1px solid var(--glass-b)">
-   <b>${i+1}. ${esc(x.question_text)}</b><div class="sub" style="margin:6px 0">${x.options.map((o,j)=>(j===x.correct_option?"✅ ":"")+"ABCD"[j]+". "+esc(o)).join(" &nbsp; ")}</div>
+   <b>${i+1}. ${esc(x.question_text)}</b><div class="sub" style="margin:6px 0">${x.options.map((o,j)=>(j===x.correct_option?`<span class="okc">${ic("check",14)}</span> `:"")+"ABCD"[j]+". "+esc(o)).join(" &nbsp; ")}</div>
    <button class="btn sm danger" onclick="delQ('${x.id}','${id}')">Delete</button></div>`).join("")||"<p class='sub'>No questions yet.</p>"}</div>`;
   const add=async(list,m)=>{try{await api(`/admin/tests/${id}/questions`,{method:"POST",body:{questions:list}});viewQ(id)}catch(er){m.className="msg";m.textContent=er.message}};
   $("aq").onsubmit=e=>{e.preventDefault();add([{question_text:$("qt").value,options:[0,1,2,3].map(i=>$("o"+i).value),correct:+$("qc").value,explanation:$("qe").value}],$("qm"))};
@@ -462,21 +502,28 @@ async function viewQ(id){
 async function delQ(qid,tid){if(!confirm("Delete this question?"))return;
   try{await api(`/admin/tests/${tid}/questions/${qid}`,{method:"DELETE"})}catch(e){alert(e.message)}viewQ(tid)}
 
+async function delUser(id){
+  const name=(window.__users||{})[id]||"this user";
+  if(!confirm("Delete "+name+" permanently?\n\nTheir profile, test attempts and activity time will be erased. This cannot be undone."))return;
+  try{await api("/admin/users/"+id,{method:"DELETE"})}catch(e){alert(e.message);return}
+  toast("User deleted.");viewAUsers()}
 async function viewAUsers(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const {data}=await sb.from("user_stats").select("*").order("total_active_sec",{ascending:false});
   const u=data||[];
+  window.__users=Object.fromEntries(u.map(x=>[x.id,x.full_name]));
   V.innerHTML=`<div class="hd"><h2>Users</h2><p>${u.length} registered · progress and active time</p></div>
   <div class="glass panel"><div class="tbl"><table><tr><th>Name</th><th>Role</th><th>Tests</th><th>Avg score</th><th>Active time</th><th>Last active</th><th></th></tr>
   ${u.map(x=>`<tr><td><span style="display:flex;align-items:center;gap:8px">${av(x.avatar_url,26)}${esc(x.full_name)}</span></td><td><span class="pill">${esc(x.role)}</span></td><td>${x.tests_taken}</td><td>${x.avg_score}</td><td>${hm(x.total_active_sec)}</td>
-   <td>${x.last_active?new Date(x.last_active).toLocaleString():"–"}</td><td><button class="btn sm" onclick="viewAUser('${x.id}')">Details</button></td></tr>`).join("")}</table></div></div>`}
+   <td>${x.last_active?new Date(x.last_active).toLocaleString():"–"}</td><td style="white-space:nowrap"><button class="btn sm" onclick="viewAUser('${x.id}')">Details</button>${x.id===me.id?"":`<button class="btn sm danger" onclick="delUser('${x.id}')">Delete</button>`}</td></tr>`).join("")}</table></div></div>`}
 async function viewAUser(uid){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const [u,a,s,w]=await Promise.all([sb.from("user_stats").select("*").eq("id",uid).single(),
     sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",uid).order("submitted_at",{ascending:false}),
     sb.from("activity_sessions").select("day,active_seconds").eq("user_id",uid).order("day",{ascending:false}).limit(14),
     sb.from("attempt_answers").select("status,subject_name").eq("user_id",uid)]);
-  const x=u.data,answers=w.data||[],att=a.data||[],act=s.data||[],agg={};
+  const x=u.data;window.__users=window.__users||{};window.__users[uid]=x.full_name;
+  const answers=w.data||[],att=a.data||[],act=s.data||[],agg={};
   answers.forEach(r=>{const n=r.subject_name||"Other";agg[n]=agg[n]||{c:0,t:0};agg[n].t++;if(r.status==="correct")agg[n].c++});
   const cor=answers.filter(r=>r.status==="correct").length;
   const subs=Object.keys(agg).map(k=>({k,p:Math.round(agg[k].c/agg[k].t*100),t:agg[k].t})).sort((p,q)=>p.p-q.p);
@@ -485,8 +532,8 @@ async function viewAUser(uid){
   const tabs=[
    ["Subjects",subs.length?`<div class="g2">${subs.map(r=>`<div class="rowb"><div class="t"><span>${esc(r.k)} <small class="sub">(${r.t})</small></span><b>${r.p}%</b></div>${bar(r.p,"linear-gradient(90deg,var(--a1),var(--a2))")}</div>`).join("")}</div>`:"<p class='sub'>No answers yet.</p>"],
    ["Activity",act.length?`<div class="g2">${act.map(d=>`<div class="rowb"><div class="t"><span>${d.day}</span><b>${hm(d.active_seconds)}</b></div>${bar(Math.round(d.active_seconds/maxA*100),"var(--a3)")}</div>`).join("")}</div>`:"<p class='sub'>No activity yet.</p>"],
-   ["Attempts ("+att.length+")",`<div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Time</th><th>Date</th><th></th></tr>${att.map(r=>`<tr><td>${esc(r.test_title||"Retry practice")}</td><td>${r.score}</td><td>${r.correct_count} / ${r.wrong_count} / ${r.skipped_count}</td><td>${fmt(r.time_taken_sec)}</td><td>${new Date(r.submitted_at).toLocaleDateString()}</td><td><a class="link" style="margin:0" onclick="showResult('${r.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts.</td></tr>"}</table></div>`]];
-  V.innerHTML=`<div class="hd"><h2 style="display:flex;align-items:center;gap:10px">${av(x.avatar_url,36)}<span>${esc(x.full_name)}</span> <span class="pill">${esc(x.role)}</span></h2><p><a class="link" style="margin:0" onclick="go('ausers')">← All users</a> · Last active ${x.last_active?new Date(x.last_active).toLocaleString():"never"}</p></div>
+   ["Attempts ("+att.length+")",`<div class="tbl"><table><tr><th>Test</th><th>Score</th><th>Right / Wrong / Skip</th><th>Time</th><th>Date</th><th></th></tr>${att.map(r=>`<tr><td>${esc(r.test_title||"Retry practice")}</td><td>${r.score}</td><td>${r.correct_count} / ${r.wrong_count} / ${r.skipped_count}</td><td>${fmt(r.time_taken_sec)}</td><td>${new Date(r.submitted_at).toLocaleDateString()}</td><td><a class="link" style="margin:0" onclick="showResult('${r.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts.</td></tr>"}</table></div>`]];
+  V.innerHTML=`<div class="hd"><h2 style="display:flex;align-items:center;gap:10px">${av(x.avatar_url,36)}<span>${esc(x.full_name)}</span> <span class="pill">${esc(x.role)}</span></h2><p><a class="link" style="margin:0" onclick="go('ausers')">← All users</a> · Last active ${x.last_active?new Date(x.last_active).toLocaleString():"never"}${x.id===me.id?"":` · <a class="link" style="margin:0;color:var(--bad)" onclick="delUser('${uid}')">Delete this user</a>`}</p></div>
   <div class="mini">${[["Tests taken",x.tests_taken],["Avg score",x.avg_score],["Accuracy",answers.length?Math.round(cor/answers.length*100)+"%":"–"],["Active time",hm(x.total_active_sec)]].map(m=>`<div class="glass"><small>${m[0]}</small><b>${m[1]}</b></div>`).join("")}</div>
   <div class="tabs">${tabs.map((t,i)=>`<button class="${i?"":"on"}" data-i="${i}">${t[0]}</button>`).join("")}</div>
   <div class="glass panel" id="tabp">${tabs[0][1]}</div>`;
@@ -520,13 +567,13 @@ async function viewReports(){
    <polyline fill="none" stroke="#6366f1" stroke-width="3" stroke-linejoin="round" points="${xy.map(p=>p.join(",")).join(" ")}"/>
    ${xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#ec4899"><title>${pct(rec[i])}% · ${esc(rec[i].test_title||"Practice")}</title></circle>`).join("")}
    <text x="2" y="24" font-size="9" fill="currentColor" opacity=".6">100%</text><text x="6" y="124" font-size="9" fill="currentColor" opacity=".6">0%</text></svg></div>
-  <div class="glass panel"><h3>Subject-wise accuracy</h3>${subs.map((x,i)=>`<div style="margin-bottom:14px;font-size:14px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${i===0&&subs.length>1?"⚠️ ":""}${esc(x.k)} <small class="sub">(${x.t} qs)</small></span><b>${x.p}%</b></div>
+  <div class="glass panel"><h3>Subject-wise accuracy</h3>${subs.map((x,i)=>`<div style="margin-bottom:14px;font-size:14px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${i===0&&subs.length>1?`<span class="warn">${ic("alert",14)}</span> `:""}${esc(x.k)} <small class="sub">(${x.t} qs)</small></span><b>${x.p}%</b></div>
    <div style="height:8px;border-radius:8px;background:var(--input)"><div style="height:100%;width:${x.p}%;border-radius:8px;background:linear-gradient(90deg,var(--a1),var(--a2))"></div></div></div>`).join("")}
    ${subs.length>1?`<p class="sub">Your weakest area is <b>${esc(subs[0].k)}</b>. Try the Retry Mistakes page to practise it.</p>`:""}</div>
   <div class="glass panel"><h3>Daily active time</h3>${act.map(d=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px"><span style="width:84px;color:var(--muted)">${d.day.slice(5)}</span>
    <div style="flex:1;height:8px;border-radius:8px;background:var(--input)"><div style="height:100%;width:${Math.round(d.active_seconds/maxA*100)}%;border-radius:8px;background:var(--a3)"></div></div><b style="width:56px;text-align:right">${hm(d.active_seconds)}</b></div>`).join("")||"<p class='sub'>No activity recorded yet.</p>"}</div>
   <div class="glass panel"><h3>${VIEW==="best"?"Best attempt per test":"All attempts"}</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>Accuracy</th><th>Time</th><th>Date</th><th></th></tr>
-  ${rowsFor(all).map(x=>`<tr><td>${esc(x.test_title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?" 🏆":""}</td><td>${x.score}</td><td>${pct(x)}%</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")}</table></div></div>`}
+  ${rowsFor(all).map(x=>`<tr><td>${esc(x.test_title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?`<span class="best">${ic("trophy",14)}</span>`:""}</td><td>${x.score}</td><td>${pct(x)}%</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")}</table></div></div>`}
 
 let RETRY=[];
 async function viewRetry(){
@@ -541,7 +588,7 @@ async function viewRetry(){
   <div class="stats"><div class="glass stat"><small>To revisit</small><b>${ks.length}</b></div><div class="glass stat"><small>Wrong</small><b style="color:var(--bad)">${wr}</b></div><div class="glass stat"><small>Skipped</small><b>${sk}</b></div></div>
   ${ks.length?`<div class="glass panel" style="max-width:420px"><h3>Start a practice set</h3><label>Number of questions</label>
    <input id="rn" type="number" min="1" max="${ks.length}" value="${Math.min(20,ks.length)}">
-   <button class="btn" style="margin-top:16px" onclick="startRetry()">Start practice</button></div>`:`<div class="glass panel"><p class="sub">Nothing to retry. Complete a test, or you have answered everything correctly. 🎉</p></div>`}`}
+   <button class="btn" style="margin-top:16px" onclick="startRetry()">Start practice</button></div>`:`<div class="glass panel"><p class="sub">Nothing to retry. Complete a test, or you have answered everything correctly.</p></div>`}`}
 async function startRetry(){
   const n=Math.max(1,Math.min(RETRY.length,+$("rn").value||1));
   const items=RETRY.slice().sort(()=>Math.random()-.5).slice(0,n);
