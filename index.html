@@ -5,15 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UPSC MCQ – Practice Portal</title>
 <style>
-:root{--bg1:#e0e7ff;--bg2:#fce7f3;--bg3:#cffafe;--glass:rgba(255,255,255,.55);--glass-b:rgba(255,255,255,.8);--text:#1e1b4b;--muted:#5b5f85;--a1:#6366f1;--a2:#ec4899;--a3:#06b6d4;--ok:#10b981;--bad:#f43f5e;--shadow:0 8px 32px rgba(99,102,241,.18);--input:rgba(255,255,255,.7);color-scheme:light}
-:root[data-theme="dark"]{--bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;--glass:rgba(255,255,255,.07);--glass-b:rgba(255,255,255,.16);--text:#f1f2ff;--muted:#a5a8cf;--shadow:0 8px 32px rgba(0,0,0,.45);--input:rgba(255,255,255,.08);color-scheme:dark}
+:root{--bg1:#e0e7ff;--bg2:#fce7f3;--bg3:#cffafe;--glass:rgba(255,255,255,.55);--glass-b:rgba(255,255,255,.8);--text:#1e1b4b;--muted:#5b5f85;--a1:#6366f1;--a2:#ec4899;--a3:#06b6d4;--ok:#10b981;--bad:#f43f5e;--shadow:0 8px 32px rgba(99,102,241,.18);--input:rgba(255,255,255,.7);--on-accent:#fff;--btn-shadow:0 6px 20px rgba(236,72,153,.3);--ring:rgba(99,102,241,.25);--sel:rgba(99,102,241,.22);--blob-op:.5;--blur:20px;--gt1:var(--a1);--gt2:var(--a2);--opt-bg:#fff;color-scheme:light}
+:root[data-theme="dark"]{--bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;--glass:rgba(255,255,255,.07);--glass-b:rgba(255,255,255,.16);--text:#f1f2ff;--muted:#a5a8cf;--shadow:0 8px 32px rgba(0,0,0,.45);--input:rgba(255,255,255,.08);--opt-bg:#1b1740;color-scheme:dark}
+/* Black & Yellow Glow */
+:root[data-theme="noir"]{--bg1:#050505;--bg2:#15120a;--bg3:#000;--glass:rgba(20,18,8,.62);--glass-b:rgba(250,204,21,.32);--text:#fff6d0;--muted:#c2b36a;--a1:#facc15;--a2:#f59e0b;--a3:#fde047;--ok:#4ade80;--bad:#e11d48;--shadow:0 0 22px rgba(250,204,21,.18),inset 0 0 14px rgba(250,204,21,.05);--input:rgba(255,255,255,.06);--on-accent:#1a1400;--btn-shadow:0 0 18px rgba(250,204,21,.55);--ring:rgba(250,204,21,.35);--sel:rgba(250,204,21,.18);--blob-op:.22;--opt-bg:#14110a;color-scheme:dark}
+:root[data-theme="noir"] .grad,:root[data-theme="noir"] .big{filter:drop-shadow(0 0 8px rgba(250,204,21,.5))}
+:root[data-theme="noir"] .nav.act{box-shadow:0 0 12px rgba(250,204,21,.35)}
+:root[data-theme="noir"] .nv.cur{outline-color:var(--a1);box-shadow:0 0 10px rgba(250,204,21,.6)}
+/* Pink Glass */
+:root[data-theme="rose"]{--bg1:#ffe3ef;--bg2:#fbc8e0;--bg3:#f3d1ff;--glass:rgba(255,255,255,.3);--glass-b:rgba(255,255,255,.7);--text:#4a0f2e;--muted:#8a3b63;--a1:#db2777;--a2:#a21caf;--a3:#fb7185;--ok:#0f9d6e;--bad:#e11d48;--shadow:0 10px 36px rgba(236,72,153,.25),inset 0 1px 0 rgba(255,255,255,.8);--input:rgba(255,255,255,.5);--on-accent:#fff;--btn-shadow:0 6px 20px rgba(162,28,175,.35);--ring:rgba(219,39,119,.3);--sel:rgba(236,72,153,.2);--blob-op:.65;--blur:28px;--gt1:#be185d;--gt2:#86198f;--opt-bg:#fff0f7;color-scheme:light}
+/* Pastel Pista Green */
+:root[data-theme="pista"]{--bg1:#eef9db;--bg2:#d6f0bb;--bg3:#c6ecd8;--glass:rgba(255,255,255,.5);--glass-b:rgba(255,255,255,.8);--text:#1d3a1b;--muted:#4a6c44;--a1:#5fa84a;--a2:#8cc56a;--a3:#4db6ac;--ok:#2e9e5b;--bad:#d6334d;--shadow:0 8px 30px rgba(95,168,74,.22);--input:rgba(255,255,255,.65);--on-accent:#10300d;--btn-shadow:0 6px 18px rgba(95,168,74,.35);--ring:rgba(95,168,74,.3);--sel:rgba(140,197,106,.3);--blob-op:.5;--gt1:#2f7a2a;--gt2:#4f9a3c;--opt-bg:#f4fbe9;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-attachment:fixed;overflow-x:hidden}
-.blob{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:0;pointer-events:none}
+.blob{position:fixed;border-radius:50%;filter:blur(70px);opacity:var(--blob-op);z-index:0;pointer-events:none}
 .b1{width:340px;height:340px;background:var(--a1);top:-80px;left:-80px}.b2{width:300px;height:300px;background:var(--a2);bottom:-60px;right:-60px}
-.glass{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-radius:15px;box-shadow:var(--shadow)}
-.grad{background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.btn{border:0;cursor:pointer;color:#fff;font-weight:600;font-size:14px;padding:9px 14px;border-radius:11px;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 6px 20px rgba(236,72,153,.3);transition:transform .15s}
+.glass{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(var(--blur)) saturate(160%);-webkit-backdrop-filter:blur(var(--blur)) saturate(160%);border-radius:15px;box-shadow:var(--shadow)}
+.grad{background:linear-gradient(135deg,var(--gt1),var(--gt2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{border:0;cursor:pointer;color:var(--on-accent);font-weight:600;font-size:14px;padding:9px 14px;border-radius:11px;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:var(--btn-shadow);transition:transform .15s}
 .btn:hover{transform:translateY(-2px)}.btn.ghost{background:var(--input);color:var(--text);box-shadow:none;border:1px solid var(--glass-b)}
 .theme{position:fixed;top:14px;right:14px;z-index:20;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:19px;display:grid;place-items:center;color:var(--text);padding:0}
 .hide{display:none!important}
@@ -21,9 +30,9 @@ body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe 
 .card{width:100%;max-width:410px;padding:34px 30px}
 h1{margin:0 0 6px;font-size:27px}p.sub{margin:0 0 20px;color:var(--muted);font-size:14px}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
-.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}textarea{min-height:110px;resize:vertical;font-family:inherit}select option{color:#1e1b4b}.sm{padding:6px 12px;font-size:12px;border-radius:10px;margin-right:6px}.danger{background:var(--bad)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}textarea{min-height:110px;resize:vertical;font-family:inherit}select option{background:var(--opt-bg);color:var(--text)}.sm{padding:6px 12px;font-size:12px;border-radius:10px;margin-right:6px}.danger{background:var(--bad);color:#fff}
 input,select,textarea{width:100%;padding:9px 12px;border-radius:11px;border:1px solid var(--glass-b);background:var(--input);color:var(--text);font-size:14px;outline:none}
-input:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(99,102,241,.25)}
+input:focus{border-color:var(--a1);box-shadow:0 0 0 3px var(--ring)}
 .msg{font-size:13px;min-height:18px;margin-top:10px;color:var(--bad)}.msg.ok{color:var(--ok)}
 .link{color:var(--a1);cursor:pointer;font-size:13px;text-align:center;margin-top:16px}
 .app{position:relative;z-index:1;display:grid;grid-template-columns:196px 1fr;gap:14px;padding:14px;min-height:100vh}
@@ -47,16 +56,26 @@ main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .timer{font-weight:700;font-size:18px;color:var(--text)}
 .qtext{font-size:16.5px;line-height:1.5;margin-bottom:12px}
 .opt{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:12px;border:1px solid var(--glass-b);background:var(--input);color:var(--text);font-size:15px;cursor:pointer}
-.opt:hover{border-color:var(--a1)}.opt.sel{border-color:var(--a1);background:rgba(99,102,241,.22)}
+.opt:hover{border-color:var(--a1)}.opt.sel{border-color:var(--a1);background:var(--sel)}
 .opt.right{border-color:var(--ok);background:rgba(16,185,129,.2)}.opt.wrong{border-color:var(--bad);background:rgba(244,63,94,.2)}
 .nbtns{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
 .nav-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .nv{padding:9px 0;text-align:center;border-radius:10px;font-size:13px;cursor:pointer;background:var(--input);border:1px solid var(--glass-b)}
-.nv.done{background:var(--a1);color:#fff;border-color:var(--a1)}.nv.cur{outline:2px solid var(--a2)}
+.nv.done{background:var(--a1);color:var(--on-accent);border-color:var(--a1)}.nv.cur{outline:2px solid var(--a2)}
 .big{font-size:44px;font-weight:800}.expl{margin-top:10px;font-size:14px;color:var(--muted);line-height:1.5}
 .rev{padding:14px;margin-bottom:10px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:50;padding:12px 20px;font-size:14px;max-width:90vw}
 body{padding-top:env(safe-area-inset-top,0px)}
+.av{display:inline-grid;place-items:center;border-radius:50%;flex:none;border:2px solid var(--glass-b);line-height:1;user-select:none}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0 0 6px;border-radius:11px;background:var(--input);border:1px solid var(--glass-b);cursor:pointer;min-width:0}
+.chip .nm{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.avb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:2px solid transparent;background:var(--input);color:var(--text);cursor:pointer;font-size:12px}
+.avb:hover{border-color:var(--glass-b)}.avb.on{border-color:var(--a1);box-shadow:0 0 0 3px var(--ring)}
+#themeMenu{position:fixed;z-index:60;padding:6px;min-width:214px;background:var(--opt-bg)}
+.tm{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--text);padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px;text-align:left}
+.tm:hover,.tm.on{background:var(--glass-b)}.tm.on::after{content:"✓";margin-left:auto;color:var(--a1);font-weight:700}
+.sw{width:22px;height:22px;border-radius:7px;border:1px solid var(--glass-b);flex:none}
 .theme.inline{position:static;width:auto;height:auto;border-radius:11px;padding:9px 12px;font-size:13.5px;display:block;text-align:left;box-shadow:none;cursor:pointer;margin-top:4px}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.f2 .span2{grid-column:1/-1}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
@@ -80,10 +99,10 @@ body{padding-top:env(safe-area-inset-top,0px)}
  .btn{min-height:44px}input,select,textarea{font-size:16px}
  .theme:not(.inline){top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:14px;width:48px;height:48px}
  .theme.inline{flex:none;white-space:nowrap;min-height:44px;margin:0}
- .card{padding:28px 22px}.f2,.cols2,.g2{grid-template-columns:1fr}
+ .card{padding:28px 22px}.chip{flex:none;margin:0 4px 0 0;padding:4px}.chip .nm{display:none}.avgrid{grid-template-columns:repeat(3,1fr)}.f2,.cols2,.g2{grid-template-columns:1fr}
  .trow{flex-wrap:wrap}.tinfo{flex:1 1 100%}.tinfo small{white-space:normal}.trow .btn{margin-left:auto}
 }
-.seg{display:inline-flex;background:var(--input);border:1px solid var(--glass-b);border-radius:12px;padding:3px;gap:2px}.seg button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}.seg button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}
+.seg{display:inline-flex;background:var(--input);border:1px solid var(--glass-b);border-radius:12px;padding:3px;gap:2px}.seg button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}.seg button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:var(--on-accent)}
 </style>
 </head>
 <body>
@@ -111,10 +130,12 @@ body{padding-top:env(safe-area-inset-top,0px)}
   </form>
 </div>
 
+<div id="themeMenu" class="glass hide" role="menu"></div>
 <div id="toast" class="glass hide" role="status"></div>
 <div class="app hide" id="app">
   <aside class="glass" id="side">
     <div class="brand grad">🎯 UPSC MCQ</div>
+    <div class="chip" id="chip" onclick="go('profile')" title="My profile"></div>
     <div class="nav act" data-v="tests">📊 Dashboard</div>
     <div class="nav" data-v="reports">📈 My Reports</div>
     <div class="nav" data-v="retry">🔁 Retry Mistakes</div>
@@ -141,14 +162,36 @@ async function api(path,opt={}){
   if(!r.ok)throw new Error(j.error||"Request failed ("+r.status+")");return j}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AVATARS=[["panda","🐼","Panda","#e8eaf0"],["fox","🦊","Fox","#ffe0c2"],["cat","🐱","Kitty","#fde7b0"],["dog","🐶","Puppy","#f3dcc4"],
+  ["bunny","🐰","Bunny","#fbd3e4"],["koala","🐨","Koala","#d9dfe8"],["lion","🦁","Lion","#ffe3a3"],["tiger","🐯","Tiger","#ffd2a8"],
+  ["frog","🐸","Froggy","#cdeec0"],["penguin","🐧","Penguin","#cfe4fb"],["hamster","🐹","Hamster","#fde0cc"],["unicorn","🦄","Unicorn","#e6d6fb"]];
+const av=(k,size=36)=>{const a=AVATARS.find(x=>x[0]===k);return `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.58)}px;background:${a?a[3]:"var(--input)"}">${a?a[1]:"🙂"}</span>`};
+function renderChip(){$("chip").innerHTML=av(profile.avatar_url,32)+`<span class="nm">${esc(profile.full_name||"Me")}</span>`}
 let me=null,profile=null,S=null,tick=null,lastInput=Date.now(),pingT=null;
 
 /* theme */
 const root=document.documentElement,tb=$("themeBtn");
-function theme(t){root.setAttribute("data-theme",t);tb.textContent=(t==="dark"?"☀️":"🌙")+(tb.classList.contains("inline")?" Theme":"")}
+const THEMES=[["light","Aurora Light","linear-gradient(135deg,#e0e7ff,#fce7f3)"],["dark","Aurora Dark","linear-gradient(135deg,#0f0c29,#302b63)"],
+  ["noir","Black & Yellow Glow","linear-gradient(135deg,#050505 35%,#facc15)"],["rose","Pink Glass","linear-gradient(135deg,#ffe3ef,#f472b6)"],
+  ["pista","Pastel Pista Green","linear-gradient(135deg,#eef9db,#8cc56a)"]];
+const okTheme=t=>THEMES.some(x=>x[0]===t);
+function theme(t){if(!okTheme(t))t="light";root.setAttribute("data-theme",t);
+  tb.textContent="🎨"+(tb.classList.contains("inline")?" Theme":"");
+  document.querySelectorAll("#themeMenu .tm").forEach(b=>b.classList.toggle("on",b.dataset.t===t))}
+function closeMenu(){$("themeMenu").classList.add("hide")}
+function pickTheme(t){theme(t);try{localStorage.setItem("theme",t)}catch(e){}closeMenu();
+  if(me)sb.from("profiles").update({theme:t}).eq("id",me.id).then(()=>{})}
+$("themeMenu").innerHTML=THEMES.map(x=>`<button class="tm" role="menuitem" data-t="${x[0]}"><span class="sw" style="background:${x[2]}"></span>${esc(x[1])}</button>`).join("");
+$("themeMenu").onclick=e=>{const b=e.target.closest(".tm");if(b)pickTheme(b.dataset.t)};
+tb.onclick=e=>{e.stopPropagation();const m=$("themeMenu");
+  if(!m.classList.contains("hide")){closeMenu();return}
+  m.classList.remove("hide");const r=tb.getBoundingClientRect();
+  m.style.left=m.style.right=m.style.top=m.style.bottom="auto";
+  if(r.left>innerWidth/2)m.style.right=Math.max(8,innerWidth-r.right)+"px";else m.style.left=Math.max(8,r.left)+"px";
+  if(r.top>innerHeight/2)m.style.bottom=(innerHeight-r.top+6)+"px";else m.style.top=(r.bottom+6)+"px"};
+document.addEventListener("click",closeMenu);addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 let st=null;try{st=localStorage.getItem("theme")}catch(e){}
-theme(st||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
-tb.onclick=()=>{const t=root.getAttribute("data-theme")==="dark"?"light":"dark";theme(t);try{localStorage.setItem("theme",t)}catch(e){}};
+theme(okTheme(st)?st:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
 
 /* auth */
 const REDIR=location.origin+location.pathname;
@@ -198,7 +241,9 @@ async function enter(user){
   const {data}=await sb.from("profiles").select("*").eq("id",me.id).single();
   profile=data||{full_name:me.email};
   $("auth").classList.add("hide");$("app").classList.remove("hide");
+  renderChip();
   tb.classList.add("inline");$("side").insertBefore(tb,$("logout"));theme(root.getAttribute("data-theme"));
+  if(okTheme(profile.theme)){theme(profile.theme);try{localStorage.setItem("theme",profile.theme)}catch(e){}}
   if(profile.role==="admin")document.querySelectorAll(".adm").forEach(n=>n.classList.remove("hide"));
   ["mousemove","keydown","touchstart","scroll","click"].forEach(ev=>addEventListener(ev,()=>lastInput=Date.now(),{passive:true}));
   clearInterval(pingT);
@@ -239,7 +284,7 @@ async function viewTests(){
   const used={},best={};
   all.forEach(x=>{if(x.mode==="test"&&x.test_ref){used[x.test_ref]=(used[x.test_ref]||0)+1;if(best[x.test_ref]===undefined||x.score>best[x.test_ref])best[x.test_ref]=x.score}});
   const q=at.reduce((n,x)=>n+x.correct_count+x.wrong_count+x.skipped_count,0),c=at.reduce((n,x)=>n+x.correct_count,0);
-  V.innerHTML=`<div class="hd"><h2>Hello, <span class="grad">${esc(profile.full_name)}</span> 👋</h2><p>Pick a published test to begin.</p></div>
+  V.innerHTML=`<div class="hd"><h2 style="display:flex;align-items:center;gap:10px">${av(profile.avatar_url,38)}<span>Hello, <span class="grad">${esc(profile.full_name)}</span> 👋</span></h2><p>Pick a published test to begin.</p></div>
   <div class="stats">
    <div class="glass stat"><small>Tests taken</small><b>${at.length}</b></div>
    <div class="glass stat"><small>Questions attempted</small><b>${q}</b></div>
@@ -307,20 +352,37 @@ async function showResult(id){
 
 /* profile */
 async function viewProfile(){
-  const {data:at}=await sb.from("attempts").select("score,correct_count,wrong_count,skipped_count");
+  const {data:at}=await sb.from("attempts").select("correct_count,wrong_count,skipped_count").eq("user_id",me.id);
   const list=at||[],q=list.reduce((n,x)=>n+x.correct_count+x.wrong_count+x.skipped_count,0),c=list.reduce((n,x)=>n+x.correct_count,0);
-  $("view").innerHTML=`<div class="hd"><h2>My profile</h2><p>${esc(me.email)} · ${esc(profile.role||"student")}</p></div>
+  $("view").innerHTML=`<div class="hd" style="display:flex;gap:12px;align-items:center">${av(profile.avatar_url,54)}<div><h2>${esc(profile.full_name)}</h2><p>${esc(me.email)} · ${esc(profile.role||"student")}</p></div></div>
   <div class="stats"><div class="glass stat"><small>Tests taken</small><b>${list.length}</b></div>
    <div class="glass stat"><small>Accuracy</small><b>${q?Math.round(c/q*100):0}%</b></div></div>
-  <form class="glass panel f2" id="pf" style="max-width:560px"><h3 class="span2">Edit details</h3>
-   <div><label for="pn">Full name</label><input id="pn" value="${esc(profile.full_name||"")}"></div>
-   <div><label for="py">Target exam year</label><input id="py" type="number" min="2026" max="2040" value="${profile.target_year||""}"></div>
-   <div class="span2" style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn">Save changes</button><span class="msg" id="pm" style="margin:0"></span></div></form>`;
+  <div class="cols2">
+   <div class="glass panel"><h3>Choose your avatar</h3><div class="avgrid">${AVATARS.map(a=>`<button type="button" class="avb ${profile.avatar_url===a[0]?"on":""}" data-k="${a[0]}">${av(a[0],46)}<span>${a[2]}</span></button>`).join("")}</div><div class="msg" id="am"></div></div>
+   <div>
+    <form class="glass panel f2" id="pf"><h3 class="span2">Edit details</h3>
+     <div><label for="pn">Full name</label><input id="pn" value="${esc(profile.full_name||"")}"></div>
+     <div><label for="py">Target exam year</label><input id="py" type="number" min="2026" max="2040" value="${profile.target_year||""}"></div>
+     <div class="span2" style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn">Save changes</button><span class="msg" id="pm" style="margin:0"></span></div></form>
+    <form class="glass panel f2" id="pwf" style="margin-top:12px"><h3 class="span2">Change password</h3>
+     <div><label for="npw1">New password</label><input id="npw1" type="password" minlength="6" autocomplete="new-password" required></div>
+     <div><label for="npw2">Confirm password</label><input id="npw2" type="password" minlength="6" autocomplete="new-password" required></div>
+     <div class="span2" style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn">Update password</button><span class="msg" id="pwm" style="margin:0"></span></div></form>
+   </div></div>`;
+  document.querySelectorAll(".avb").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.k,{error}=await sb.from("profiles").update({avatar_url:k}).eq("id",me.id);
+    if(error){$("am").textContent=error.message;return}
+    profile.avatar_url=k;renderChip();toast("Avatar updated.");viewProfile()});
   $("pf").onsubmit=async e=>{e.preventDefault();
     const u={full_name:$("pn").value.trim(),target_year:$("py").value?+$("py").value:null};
     const {error}=await sb.from("profiles").update(u).eq("id",me.id);
     $("pm").className=error?"msg":"msg ok";$("pm").textContent=error?error.message:"Saved.";
-    if(!error)Object.assign(profile,u)}}
+    if(!error){Object.assign(profile,u);renderChip()}};
+  $("pwf").onsubmit=async e=>{e.preventDefault();const m=$("pwm");m.className="msg";
+    if($("npw1").value!==$("npw2").value){m.textContent="Passwords do not match.";return}
+    const {error}=await sb.auth.updateUser({password:$("npw1").value});
+    if(error){m.textContent=error.message;return}
+    m.className="msg ok";m.textContent="Password updated.";$("npw1").value=$("npw2").value=""}}
 
 /* ===== admin ===== */
 const hm=s=>{s=s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+"h "+m+"m":m+"m"};
@@ -406,7 +468,7 @@ async function viewAUsers(){
   const u=data||[];
   V.innerHTML=`<div class="hd"><h2>Users</h2><p>${u.length} registered · progress and active time</p></div>
   <div class="glass panel"><div class="tbl"><table><tr><th>Name</th><th>Role</th><th>Tests</th><th>Avg score</th><th>Active time</th><th>Last active</th><th></th></tr>
-  ${u.map(x=>`<tr><td>${esc(x.full_name)}</td><td><span class="pill">${esc(x.role)}</span></td><td>${x.tests_taken}</td><td>${x.avg_score}</td><td>${hm(x.total_active_sec)}</td>
+  ${u.map(x=>`<tr><td><span style="display:flex;align-items:center;gap:8px">${av(x.avatar_url,26)}${esc(x.full_name)}</span></td><td><span class="pill">${esc(x.role)}</span></td><td>${x.tests_taken}</td><td>${x.avg_score}</td><td>${hm(x.total_active_sec)}</td>
    <td>${x.last_active?new Date(x.last_active).toLocaleString():"–"}</td><td><button class="btn sm" onclick="viewAUser('${x.id}')">Details</button></td></tr>`).join("")}</table></div></div>`}
 async function viewAUser(uid){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
@@ -424,7 +486,7 @@ async function viewAUser(uid){
    ["Subjects",subs.length?`<div class="g2">${subs.map(r=>`<div class="rowb"><div class="t"><span>${esc(r.k)} <small class="sub">(${r.t})</small></span><b>${r.p}%</b></div>${bar(r.p,"linear-gradient(90deg,var(--a1),var(--a2))")}</div>`).join("")}</div>`:"<p class='sub'>No answers yet.</p>"],
    ["Activity",act.length?`<div class="g2">${act.map(d=>`<div class="rowb"><div class="t"><span>${d.day}</span><b>${hm(d.active_seconds)}</b></div>${bar(Math.round(d.active_seconds/maxA*100),"var(--a3)")}</div>`).join("")}</div>`:"<p class='sub'>No activity yet.</p>"],
    ["Attempts ("+att.length+")",`<div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Time</th><th>Date</th><th></th></tr>${att.map(r=>`<tr><td>${esc(r.test_title||"Retry practice")}</td><td>${r.score}</td><td>${r.correct_count} / ${r.wrong_count} / ${r.skipped_count}</td><td>${fmt(r.time_taken_sec)}</td><td>${new Date(r.submitted_at).toLocaleDateString()}</td><td><a class="link" style="margin:0" onclick="showResult('${r.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts.</td></tr>"}</table></div>`]];
-  V.innerHTML=`<div class="hd"><h2>${esc(x.full_name)} <span class="pill">${esc(x.role)}</span></h2><p><a class="link" style="margin:0" onclick="go('ausers')">← All users</a> · Last active ${x.last_active?new Date(x.last_active).toLocaleString():"never"}</p></div>
+  V.innerHTML=`<div class="hd"><h2 style="display:flex;align-items:center;gap:10px">${av(x.avatar_url,36)}<span>${esc(x.full_name)}</span> <span class="pill">${esc(x.role)}</span></h2><p><a class="link" style="margin:0" onclick="go('ausers')">← All users</a> · Last active ${x.last_active?new Date(x.last_active).toLocaleString():"never"}</p></div>
   <div class="mini">${[["Tests taken",x.tests_taken],["Avg score",x.avg_score],["Accuracy",answers.length?Math.round(cor/answers.length*100)+"%":"–"],["Active time",hm(x.total_active_sec)]].map(m=>`<div class="glass"><small>${m[0]}</small><b>${m[1]}</b></div>`).join("")}</div>
   <div class="tabs">${tabs.map((t,i)=>`<button class="${i?"":"on"}" data-i="${i}">${t[0]}</button>`).join("")}</div>
   <div class="glass panel" id="tabp">${tabs[0][1]}</div>`;
