@@ -117,7 +117,15 @@ body{padding-top:env(safe-area-inset-top,0px)}
 <script>
 const SUPABASE_URL="https://bfxcvafwyddrpuuntuvr.supabase.co";
 const SUPABASE_KEY="sb_publishable_ahQLtZP2UN0Lw7DKmosjEw_N1-LVmyv";
+const API_URL=SUPABASE_URL+"/functions/v1/api"; // Supabase Edge Function that serves tests from Backblaze B2
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+async function api(path,opt={}){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)throw new Error("Please sign in again.");
+  let r;try{r=await fetch(API_URL+path,{method:opt.method||"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:opt.body?JSON.stringify(opt.body):undefined})}
+  catch(e){throw new Error("Cannot reach the server. Check API_URL and your connection.")}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||"Request failed ("+r.status+")");return j}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me=null,profile=null,S=null,tick=null,lastInput=Date.now(),pingT=null;
@@ -193,7 +201,7 @@ const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 /* dashboard */
 let VIEW="all";try{VIEW=localStorage.getItem("view")||"all"}catch(e){}
 function bestGroups(all){
-  const g={};all.forEach(x=>{if(x.mode==="test"&&x.test_id)(g[x.test_id]=g[x.test_id]||[]).push(x)});
+  const g={};all.forEach(x=>{if(x.mode==="test"&&x.test_ref)(g[x.test_ref]=g[x.test_ref]||[]).push(x)});
   return Object.values(g).map(l=>{const m=Math.max(...l.map(x=>x.score));
     return l.filter(x=>Math.abs(x.score-m)<1e-9).sort((p,q)=>p.time_taken_sec-q.time_taken_sec||(p.submitted_at<q.submitted_at?-1:1))})}
 /* attempts used for stats and graphs: best view = one best attempt per test (highest score, then fastest) */
@@ -204,38 +212,38 @@ function pickAttempts(all){
 function rowsFor(all){
   if(VIEW!=="best")return all.slice().reverse();
   return bestGroups(all).sort((p,q)=>(p[0].submitted_at<q[0].submitted_at?1:-1)).flat()}
-function numberAttempts(all){const c={},m={};all.forEach(x=>{if(x.mode==="test"&&x.test_id){c[x.test_id]=(c[x.test_id]||0)+1;m[x.id]=c[x.test_id]}});return m}
+function numberAttempts(all){const c={},m={};all.forEach(x=>{if(x.mode==="test"&&x.test_ref){c[x.test_ref]=(c[x.test_ref]||0)+1;m[x.id]=c[x.test_ref]}});return m}
 function viewToggle(fn){return `<div class="seg"><button class="${VIEW==="best"?"on":""}" onclick="chView('best','${fn}')">Best attempt</button><button class="${VIEW==="all"?"on":""}" onclick="chView('all','${fn}')">All attempts</button></div>`}
 function chView(v,fn){VIEW=v;try{localStorage.setItem("view",v)}catch(e){}window[fn]()}
 async function viewTests(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
-  const [t,a]=await Promise.all([
-    sb.from("tests").select("id,title,description,duration_min,max_attempts,subjects(name),questions(count)").eq("is_published",true).order("created_at",{ascending:false}),
-    sb.from("attempts").select("id,test_id,mode,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,tests(title)").eq("user_id",me.id).order("submitted_at")]);
-  const tests=t.data||[],all=a.data||[],no=numberAttempts(all),at=pickAttempts(all);
+  let tests=[],err="";
+  const [t,a]=await Promise.all([api("/tests").catch(e=>({error:e.message})),
+    sb.from("attempts").select("id,test_ref,mode,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",me.id).order("submitted_at")]);
+  if(t.error)err=t.error;else tests=t.tests||[];
+  const all=a.data||[],no=numberAttempts(all),at=pickAttempts(all);
   const used={},best={};
-  all.forEach(x=>{if(x.mode==="test"&&x.test_id){used[x.test_id]=(used[x.test_id]||0)+1;if(best[x.test_id]===undefined||x.score>best[x.test_id])best[x.test_id]=x.score}});
+  all.forEach(x=>{if(x.mode==="test"&&x.test_ref){used[x.test_ref]=(used[x.test_ref]||0)+1;if(best[x.test_ref]===undefined||x.score>best[x.test_ref])best[x.test_ref]=x.score}});
   const q=at.reduce((n,x)=>n+x.correct_count+x.wrong_count+x.skipped_count,0),c=at.reduce((n,x)=>n+x.correct_count,0);
   V.innerHTML=`<div class="hd"><h2>Hello, <span class="grad">${esc(profile.full_name)}</span> 👋</h2><p>Pick a published test to begin.</p></div>
   <div class="stats">
    <div class="glass stat"><small>Tests taken</small><b>${at.length}</b></div>
    <div class="glass stat"><small>Questions attempted</small><b>${q}</b></div>
    <div class="glass stat"><small>Accuracy</small><b>${q?Math.round(c/q*100):0}%</b></div></div>
-  <div class="glass panel"><h3>Available tests</h3><div class="tests">${tests.length?tests.map(x=>{const u=used[x.id]||0,ok=u<x.max_attempts;return `
-   <div class="glass t"><span class="pill">${esc(x.subjects?.name||"General")}</span><b>${esc(x.title)}</b>
-   <small>${esc(x.description||"")}</small><small>${x.questions?.[0]?.count||0} questions · ${x.duration_min} min</small>
+  <div class="glass panel"><h3>Available tests</h3>${err?`<p class="msg">${esc(err)}</p>`:""}<div class="tests">${tests.length?tests.map(x=>{const u=used[x.id]||0,ok=u<x.max_attempts;return `
+   <div class="glass t"><span class="pill">${esc(x.subject||"General")}</span><b>${esc(x.title)}</b>
+   <small>${esc(x.description||"")}</small><small>${x.question_count} questions · ${x.duration_min} min</small>
    <small>Attempts used: ${u} / ${x.max_attempts}${u?` · Best score: ${best[x.id]}`:""}</small>
-   ${ok?`<button class="btn" onclick="startTest('${x.id}')">${u?"Retake test":"Start test"}</button>`:`<button class="btn ghost" disabled>Attempt limit reached</button>`}</div>`}).join(""):"<p class='sub'>No tests published yet. Please check back soon.</p>"}</div></div>
+   ${ok?`<button class="btn" onclick="startTest('${x.id}')">${u?"Retake test":"Start test"}</button>`:`<button class="btn ghost" disabled>Attempt limit reached</button>`}</div>`}).join(""):(err?"":"<p class='sub'>No tests published yet. Please check back soon.</p>")}</div></div>
   <div class="glass panel"><h3 style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">${VIEW==="best"?"Best attempt per test":"Recent attempts"} ${all.length?viewToggle("viewTests"):""}</h3>
   <div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Time</th><th>Date</th><th></th></tr>
-  ${rowsFor(all).slice(0,10).map(x=>`<tr><td>${esc(x.tests?.title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?" 🏆":""}</td><td>${x.score}</td><td>${x.correct_count} / ${x.wrong_count} / ${x.skipped_count}</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts yet.</td></tr>"}</table></div></div>`}
+  ${rowsFor(all).slice(0,10).map(x=>`<tr><td>${esc(x.test_title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?" 🏆":""}</td><td>${x.score}</td><td>${x.correct_count} / ${x.wrong_count} / ${x.skipped_count}</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts yet.</td></tr>"}</table></div></div>`}
 
 /* test player */
 async function startTest(id){
-  const [t,q]=await Promise.all([sb.from("tests").select("*").eq("id",id).single(),
-    sb.from("questions").select("id,question_text,options").eq("test_id",id).order("position")]);
-  if(!q.data||!q.data.length){alert("This test has no questions yet.");return}
-  S={test:t.data,qs:q.data,ans:{},time:{},idx:0,left:t.data.duration_min*60,mark:Date.now(),start:Date.now()};
+  let t;try{t=await api("/tests/"+id)}catch(e){alert(e.message);return}
+  if(!t.questions.length){alert("This test has no questions yet.");return}
+  S={test:t,qs:t.questions,ans:{},time:{},idx:0,left:t.duration_min*60,mark:Date.now(),start:Date.now()};
   clearInterval(tick);
   tick=setInterval(()=>{S.left--;const el=$("tm");if(el)el.textContent=fmt(Math.max(S.left,0));if(S.left<=0)submit(true)},1000);
   renderQ()}
@@ -259,32 +267,30 @@ async function submit(auto){
   if(!S)return;
   if(!auto&&!confirm("Submit your test now?"))return;
   lap();clearInterval(tick);
-  const body=S.qs.map(q=>({question_id:q.id,selected:S.ans[q.id]===undefined?null:S.ans[q.id],time_spent:S.time[q.id]||0}));
-  const took=Math.round((Date.now()-S.start)/1000),tid=S.test.id;S=null;
+  const tid=S.test.id;
+  const body=S.qs.map(q=>({question_id:q.id,test_id:q.test_id||tid,selected:S.ans[q.id]===undefined?null:S.ans[q.id],time_spent:S.time[q.id]||0}));
+  const took=Math.round((Date.now()-S.start)/1000);S=null;
   $("view").innerHTML='<div class="hd"><h2>Grading…</h2></div>';
-  const {data,error}=await sb.rpc("submit_attempt",{p_test_id:tid,p_mode:tid?"test":"retry",p_time_taken:took,p_answers:body});
-  if(error){alert("Could not submit: "+error.message);viewTests();return}
-  showResult(data)}
+  try{const r=await api("/submit",{method:"POST",body:{test_id:tid,mode:tid?"test":"retry",time_taken:took,answers:body}});showResult(r.attempt_id)}
+  catch(e){alert("Could not submit: "+e.message);viewTests()}}
 
 /* results + review */
 async function showResult(id){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading result…</h2></div>';
-  const [a,r]=await Promise.all([
-    sb.from("attempts").select("*,tests(title)").eq("id",id).single(),
-    sb.from("attempt_answers").select("selected_option,status,questions(question_text,options,position,question_keys(correct_option,explanation))").eq("attempt_id",id)]);
-  const x=a.data,rows=(r.data||[]).sort((p,q)=>(p.questions?.position||0)-(q.questions?.position||0));
-  V.innerHTML=`<div class="glass panel" style="text-align:center"><span class="pill">${esc(x.tests?.title||"Practice")}</span>
+  const [a,r]=await Promise.all([sb.from("attempts").select("*").eq("id",id).single(),api("/review/"+id).catch(()=>({rows:[]}))]);
+  const x=a.data,rows=r.rows||[];
+  V.innerHTML=`<div class="glass panel" style="text-align:center"><span class="pill">${esc(x.test_title||"Retry practice")}</span>
    <div class="big grad">${x.score}</div><p class="sub">Time taken ${fmt(x.time_taken_sec)}</p>
    <div class="stats"><div class="glass stat"><small>Correct</small><b style="color:var(--ok)">${x.correct_count}</b></div>
    <div class="glass stat"><small>Wrong</small><b style="color:var(--bad)">${x.wrong_count}</b></div>
    <div class="glass stat"><small>Skipped</small><b>${x.skipped_count}</b></div></div>
    <button class="btn" style="margin-top:18px" onclick="go('tests')">Back to dashboard</button></div>
    <h3 style="margin:4px 4px 0">Answer review</h3>
-   ${rows.map((w,i)=>{const k=w.questions?.question_keys,ok=k?k.correct_option:-1;return `<div class="glass rev">
-    <b>Q${i+1}. ${esc(w.questions?.question_text)}</b><div style="margin-top:12px">
-    ${(w.questions?.options||[]).map((o,j)=>`<div class="opt ${j===ok?"right":j===w.selected_option?"wrong":""}">${"ABCD"[j]}. ${esc(o)}${j===w.selected_option?" ← your answer":""}</div>`).join("")}</div>
+   ${rows.map((w,i)=>`<div class="glass rev">
+    <b>Q${i+1}. ${esc(w.question_text)}</b><div style="margin-top:12px">
+    ${(w.options||[]).map((o,j)=>`<div class="opt ${j===w.correct?"right":j===w.selected?"wrong":""}">${"ABCD"[j]}. ${esc(o)}${j===w.selected?" ← your answer":""}</div>`).join("")}</div>
     ${w.status==="skipped"?'<span class="pill">Skipped</span>':""}
-    ${k?.explanation?`<div class="expl">💡 ${esc(k.explanation)}</div>`:""}</div>`}).join("")}`}
+    ${w.explanation?`<div class="expl">💡 ${esc(w.explanation)}</div>`:""}</div>`).join("")||"<p class='sub'>Review is not available for this attempt.</p>"}`}
 
 /* profile */
 async function viewProfile(){
@@ -307,13 +313,12 @@ async function viewProfile(){
 const hm=s=>{s=s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+"h "+m+"m":m+"m"};
 async function viewATests(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
-  const [s,t]=await Promise.all([sb.from("subjects").select("*").order("name"),
-    sb.from("tests").select("id,title,is_published,duration_min,max_attempts,subjects(name),questions(count)").order("created_at",{ascending:false})]);
-  const subs=s.data||[],tests=t.data||[];
+  let d;try{d=await api("/admin/tests")}catch(e){V.innerHTML=`<div class="hd"><h2>Could not load tests</h2><p>${esc(e.message)}</p></div>`;return}
+  const subs=d.subjects||[],tests=d.tests||[];
   V.innerHTML=`<div class="hd"><h2>Manage tests</h2><p>Create a test, add questions, then publish it for students.</p></div>
   <div class="glass panel"><h3>New test</h3><form id="nt">
    <label>Title</label><input id="ntt" required>
-   <label>Subject</label><select id="nts">${subs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>
+   <label>Subject</label><select id="nts">${subs.map(x=>`<option>${esc(x)}</option>`).join("")}</select>
    <label>Description (optional)</label><input id="ntd">
    <div class="row2"><div><label>Minutes</label><input id="ntm" type="number" min="1" value="30"></div>
    <div><label>Marks per question</label><input id="ntk" type="number" step="0.01" value="2"></div>
@@ -322,29 +327,26 @@ async function viewATests(){
    <button class="btn" style="margin-top:16px">Create test</button><div class="msg" id="ntmsg"></div></form>
    <div style="margin-top:18px;display:flex;gap:10px"><input id="nsub" placeholder="New subject name"><button class="btn ghost" style="white-space:nowrap" id="addsub">Add subject</button></div></div>
   <div class="glass panel"><h3>All tests</h3><div class="tbl"><table><tr><th>Title</th><th>Subject</th><th>Qs</th><th>Status</th><th></th></tr>
-  ${tests.map(x=>`<tr><td>${esc(x.title)}</td><td>${esc(x.subjects?.name||"–")}</td><td>${x.questions?.[0]?.count||0}</td>
+  ${tests.map(x=>`<tr><td>${esc(x.title)}</td><td>${esc(x.subject||"–")}</td><td>${x.question_count}</td>
    <td><span class="pill">${x.is_published?"Published":"Draft"}</span></td>
    <td style="white-space:nowrap"><button class="btn sm" onclick="viewQ('${x.id}')">Questions</button>
-   <button class="btn ghost sm" onclick="togglePub('${x.id}',${!x.is_published},${x.questions?.[0]?.count||0})">${x.is_published?"Unpublish":"Publish"}</button>
+   <button class="btn ghost sm" onclick="togglePub('${x.id}',${!x.is_published})">${x.is_published?"Unpublish":"Publish"}</button>
    <button class="btn ghost sm" onclick="setMax('${x.id}',${x.max_attempts})">Max: ${x.max_attempts}</button>
    <button class="btn sm danger" onclick="delTest('${x.id}')">Delete</button></td></tr>`).join("")||"<tr><td colspan=5>No tests yet.</td></tr>"}</table></div></div>`;
   $("nt").onsubmit=async e=>{e.preventDefault();
-    const {error}=await sb.from("tests").insert({title:$("ntt").value.trim(),subject_id:$("nts").value||null,description:$("ntd").value.trim()||null,
-      duration_min:+$("ntm").value,marks_per_question:+$("ntk").value,negative_marks:+$("ntn").value,max_attempts:+$("nta").value||3,created_by:me.id});
-    if(error){$("ntmsg").textContent=error.message;return}viewATests()};
+    try{await api("/admin/tests",{method:"POST",body:{title:$("ntt").value,subject:$("nts").value,description:$("ntd").value,duration_min:+$("ntm").value,marks_per_question:+$("ntk").value,negative_marks:+$("ntn").value,max_attempts:+$("nta").value||3}});viewATests()}
+    catch(er){$("ntmsg").textContent=er.message}};
   $("addsub").onclick=async()=>{const n=$("nsub").value.trim();if(!n)return;
-    const {error}=await sb.from("subjects").insert({name:n});if(error)alert(error.message);else viewATests()}}
-async function togglePub(id,pub,n){
-  if(pub&&!n){alert("Add at least one question before publishing.");return}
-  const {error}=await sb.from("tests").update({is_published:pub}).eq("id",id);
-  if(error)alert(error.message);viewATests()}
+    try{await api("/admin/subjects",{method:"POST",body:{name:n}});viewATests()}catch(er){alert(er.message)}}}
+async function togglePub(id,pub){
+  try{await api("/admin/tests/"+id,{method:"PATCH",body:{is_published:pub}})}catch(e){alert(e.message)}viewATests()}
 async function setMax(id,cur){
   const v=prompt("Maximum attempts per student for this test (1 to 50):",cur);if(v===null)return;
   const n=Math.round(+v);if(!(n>=1&&n<=50)){alert("Enter a number from 1 to 50.");return}
-  const {error}=await sb.from("tests").update({max_attempts:n}).eq("id",id);if(error)alert(error.message);viewATests()}
+  try{await api("/admin/tests/"+id,{method:"PATCH",body:{max_attempts:n}})}catch(e){alert(e.message)}viewATests()}
 async function delTest(id){
-  if(!confirm("Delete this test with all its questions? Student attempt history for it will lose the test link."))return;
-  const {error}=await sb.from("tests").delete().eq("id",id);if(error)alert(error.message);viewATests()}
+  if(!confirm("Delete this test with all its questions? Past attempts keep their scores but their answer review will no longer be available."))return;
+  try{await api("/admin/tests/"+id,{method:"DELETE"})}catch(e){alert(e.message)}viewATests()}
 
 function parseCSV(t){const rows=[];let r=[],f="",q=false;
   for(let i=0;i<t.length;i++){const c=t[i];
@@ -353,20 +355,11 @@ function parseCSV(t){const rows=[];let r=[],f="",q=false;
     else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);f="";if(r.some(x=>x.trim()))rows.push(r);r=[]}
     else f+=c}
   r.push(f);if(r.some(x=>x.trim()))rows.push(r);return rows}
-async function addQs(testId,subjectId,rows,base){
-  const ins=rows.map((r,i)=>({test_id:testId,subject_id:subjectId,position:base+i,question_text:r.q,options:r.opts}));
-  const {data,error}=await sb.from("questions").insert(ins).select("id,position");
-  if(error)return error;
-  const pos={};data.forEach(d=>pos[d.position]=d.id);
-  const k=await sb.from("question_keys").insert(rows.map((r,i)=>({question_id:pos[base+i],correct_option:r.c,explanation:r.ex||null})));
-  if(k.error){await sb.from("questions").delete().in("id",data.map(d=>d.id))}
-  return k.error}
 async function viewQ(id){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
-  const [t,q]=await Promise.all([sb.from("tests").select("id,title,subject_id").eq("id",id).single(),
-    sb.from("questions").select("id,position,question_text,options,question_keys(correct_option)").eq("test_id",id).order("position")]);
-  const test=t.data,qs=q.data||[],base=qs.length?qs[qs.length-1].position+1:0;
-  V.innerHTML=`<div class="hd"><h2>${esc(test.title)}</h2><p>${qs.length} questions · <a class="link" onclick="go('atests')">← Back to tests</a></p></div>
+  let t;try{t=await api("/tests/"+id+"?admin=1")}catch(e){alert(e.message);viewATests();return}
+  const qs=t.questions;
+  V.innerHTML=`<div class="hd"><h2>${esc(t.title)}</h2><p>${qs.length} questions · <a class="link" onclick="go('atests')">← Back to tests</a></p></div>
   <div class="glass panel"><h3>Add a question</h3><form id="aq">
    <label>Question</label><textarea id="qt" required style="min-height:80px"></textarea>
    ${[0,1,2,3].map(i=>`<label>Option ${"ABCD"[i]}</label><input id="o${i}" required>`).join("")}
@@ -378,23 +371,21 @@ async function viewQ(id){
    <input type="file" id="csvf" accept=".csv,text/csv"><label>…or paste rows here</label><textarea id="csvt"></textarea>
    <button class="btn" style="margin-top:14px" id="csvgo">Import questions</button><div class="msg" id="cm"></div></div>
   <div class="glass panel"><h3>Questions</h3>${qs.map((x,i)=>`<div style="padding:12px 0;border-top:1px solid var(--glass-b)">
-   <b>${i+1}. ${esc(x.question_text)}</b><div class="sub" style="margin:6px 0">${x.options.map((o,j)=>(j===x.question_keys?.correct_option?"✅ ":"")+"ABCD"[j]+". "+esc(o)).join(" &nbsp; ")}</div>
+   <b>${i+1}. ${esc(x.question_text)}</b><div class="sub" style="margin:6px 0">${x.options.map((o,j)=>(j===x.correct_option?"✅ ":"")+"ABCD"[j]+". "+esc(o)).join(" &nbsp; ")}</div>
    <button class="btn sm danger" onclick="delQ('${x.id}','${id}')">Delete</button></div>`).join("")||"<p class='sub'>No questions yet.</p>"}</div>`;
-  $("aq").onsubmit=async e=>{e.preventDefault();
-    const err=await addQs(id,test.subject_id,[{q:$("qt").value.trim(),opts:[0,1,2,3].map(i=>$("o"+i).value.trim()),c:+$("qc").value,ex:$("qe").value.trim()}],base);
-    if(err){$("qm").textContent=err.message;return}viewQ(id)};
+  const add=async(list,m)=>{try{await api(`/admin/tests/${id}/questions`,{method:"POST",body:{questions:list}});viewQ(id)}catch(er){m.className="msg";m.textContent=er.message}};
+  $("aq").onsubmit=e=>{e.preventDefault();add([{question_text:$("qt").value,options:[0,1,2,3].map(i=>$("o"+i).value),correct:+$("qc").value,explanation:$("qe").value}],$("qm"))};
   $("csvf").onchange=async e=>{const f=e.target.files[0];if(f)$("csvt").value=await f.text()};
-  $("csvgo").onclick=async()=>{
+  $("csvgo").onclick=()=>{
     let rows=parseCSV($("csvt").value);
     if(rows.length&&!/^[abcd]$/i.test((rows[0][5]||"").trim()))rows=rows.slice(1);
     const bad=rows.findIndex(r=>r.length<6||!/^[abcd]$/i.test(r[5].trim())||r.slice(0,5).some(x=>!x.trim()));
     const m=$("cm");m.className="msg";
     if(!rows.length){m.textContent="Nothing to import.";return}
     if(bad>=0){m.textContent="Row "+(bad+1)+" is invalid. Check it has 6 filled columns and a correct answer of A–D.";return}
-    const err=await addQs(id,test.subject_id,rows.map(r=>({q:r[0].trim(),opts:r.slice(1,5).map(x=>x.trim()),c:"abcd".indexOf(r[5].trim().toLowerCase()),ex:(r[6]||"").trim()})),base);
-    if(err){m.textContent=err.message;return}viewQ(id)}}
+    add(rows.map(r=>({question_text:r[0].trim(),options:r.slice(1,5).map(x=>x.trim()),correct:"abcd".indexOf(r[5].trim().toLowerCase()),explanation:(r[6]||"").trim()})),m)}}
 async function delQ(qid,tid){if(!confirm("Delete this question?"))return;
-  const {error}=await sb.from("questions").delete().eq("id",qid);if(error)alert(error.message);viewQ(tid)}
+  try{await api(`/admin/tests/${tid}/questions/${qid}`,{method:"DELETE"})}catch(e){alert(e.message)}viewQ(tid)}
 
 async function viewAUsers(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
@@ -407,26 +398,26 @@ async function viewAUsers(){
 async function viewAUser(uid){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const [u,a,s,w]=await Promise.all([sb.from("user_stats").select("*").eq("id",uid).single(),
-    sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,tests(title)").eq("user_id",uid).order("submitted_at",{ascending:false}),
+    sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",uid).order("submitted_at",{ascending:false}),
     sb.from("activity_sessions").select("day,active_seconds").eq("user_id",uid).order("day",{ascending:false}).limit(14),
-    sb.from("attempt_answers").select("status,questions(subjects(name))").eq("user_id",uid)]);
+    sb.from("attempt_answers").select("status,subject_name").eq("user_id",uid)]);
   const x=u.data,agg={};
-  (w.data||[]).forEach(r=>{const n=r.questions?.subjects?.name||"Other";agg[n]=agg[n]||{c:0,t:0};agg[n].t++;if(r.status==="correct")agg[n].c++});
+  (w.data||[]).forEach(r=>{const n=r.subject_name||"Other";agg[n]=agg[n]||{c:0,t:0};agg[n].t++;if(r.status==="correct")agg[n].c++});
   V.innerHTML=`<div class="hd"><h2>${esc(x.full_name)}</h2><p><a class="link" onclick="go('ausers')">← All users</a></p></div>
   <div class="stats"><div class="glass stat"><small>Tests taken</small><b>${x.tests_taken}</b></div><div class="glass stat"><small>Avg score</small><b>${x.avg_score}</b></div>
   <div class="glass stat"><small>Total active time</small><b>${hm(x.total_active_sec)}</b></div></div>
   <div class="glass panel"><h3>Subject accuracy</h3>${Object.keys(agg).map(n=>`<div style="display:flex;justify-content:space-between;padding:6px 0"><span>${esc(n)}</span><b>${Math.round(agg[n].c/agg[n].t*100)}% <small class="sub">(${agg[n].t} qs)</small></b></div>`).join("")||"<p class='sub'>No answers yet.</p>"}</div>
   <div class="glass panel"><h3>Active time, last 14 days</h3>${(s.data||[]).map(d=>`<div style="display:flex;justify-content:space-between;padding:5px 0"><span>${d.day}</span><b>${hm(d.active_seconds)}</b></div>`).join("")||"<p class='sub'>No activity yet.</p>"}</div>
   <div class="glass panel"><h3>Attempts</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>✔ / ✘ / –</th><th>Time</th><th>Date</th><th></th></tr>
-  ${(a.data||[]).map(r=>`<tr><td>${esc(r.tests?.title||"Practice")}</td><td>${r.score}</td><td>${r.correct_count} / ${r.wrong_count} / ${r.skipped_count}</td><td>${fmt(r.time_taken_sec)}</td><td>${new Date(r.submitted_at).toLocaleDateString()}</td>
+  ${(a.data||[]).map(r=>`<tr><td>${esc(r.test_title||"Practice")}</td><td>${r.score}</td><td>${r.correct_count} / ${r.wrong_count} / ${r.skipped_count}</td><td>${fmt(r.time_taken_sec)}</td><td>${new Date(r.submitted_at).toLocaleDateString()}</td>
    <td><a class="link" onclick="showResult('${r.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts.</td></tr>"}</table></div></div>`}
 
 /* ===== reports + retry ===== */
 async function viewReports(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const [a,w,s]=await Promise.all([
-    sb.from("attempts").select("id,test_id,mode,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,tests(title)").eq("user_id",me.id).order("submitted_at"),
-    sb.from("attempt_answers").select("attempt_id,status,time_spent_sec,questions(subjects(name))").eq("user_id",me.id),
+    sb.from("attempts").select("id,test_ref,mode,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",me.id).order("submitted_at"),
+    sb.from("attempt_answers").select("attempt_id,status,time_spent_sec,subject_name").eq("user_id",me.id),
     sb.from("activity_sessions").select("day,active_seconds").eq("user_id",me.id).order("day",{ascending:false}).limit(14)]);
   const all=a.data||[],at=pickAttempts(all),no=numberAttempts(all),ids=new Set(at.map(x=>x.id)),ans=(w.data||[]).filter(r=>ids.has(r.attempt_id)),act=s.data||[];
   if(!at.length){V.innerHTML=`<div class="hd"><h2>My reports</h2><p>Attempt a test to see your performance here.</p></div>${all.length?viewToggle("viewReports"):""}`;return}
@@ -434,7 +425,7 @@ async function viewReports(){
   const rec=at.slice(-15),n=rec.length;
   const xy=rec.map((x,i)=>[n>1?20+i*360/(n-1):200,120-pct(x)]);
   const agg={};let secs=0;
-  ans.forEach(r=>{const k=r.questions?.subjects?.name||"Other";agg[k]=agg[k]||{c:0,t:0};agg[k].t++;if(r.status==="correct")agg[k].c++;secs+=r.time_spent_sec||0});
+  ans.forEach(r=>{const k=r.subject_name||"Other";agg[k]=agg[k]||{c:0,t:0};agg[k].t++;if(r.status==="correct")agg[k].c++;secs+=r.time_spent_sec||0});
   const subs=Object.keys(agg).map(k=>({k,p:Math.round(agg[k].c/agg[k].t*100),t:agg[k].t})).sort((p,q)=>p.p-q.p);
   const tot=ans.length,cor=ans.filter(r=>r.status==="correct").length;
   const maxA=Math.max(1,...act.map(d=>d.active_seconds));
@@ -447,7 +438,7 @@ async function viewReports(){
   <div class="glass panel"><h3>Accuracy trend (last ${n} attempts)</h3>
    <svg viewBox="0 0 400 140" style="width:100%;height:auto"><line x1="20" y1="20" x2="380" y2="20" stroke="currentColor" opacity=".12"/><line x1="20" y1="70" x2="380" y2="70" stroke="currentColor" opacity=".12"/><line x1="20" y1="120" x2="380" y2="120" stroke="currentColor" opacity=".2"/>
    <polyline fill="none" stroke="#6366f1" stroke-width="3" stroke-linejoin="round" points="${xy.map(p=>p.join(",")).join(" ")}"/>
-   ${xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#ec4899"><title>${pct(rec[i])}% · ${esc(rec[i].tests?.title||"Practice")}</title></circle>`).join("")}
+   ${xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#ec4899"><title>${pct(rec[i])}% · ${esc(rec[i].test_title||"Practice")}</title></circle>`).join("")}
    <text x="2" y="24" font-size="9" fill="currentColor" opacity=".6">100%</text><text x="6" y="124" font-size="9" fill="currentColor" opacity=".6">0%</text></svg></div>
   <div class="glass panel"><h3>Subject-wise accuracy</h3>${subs.map((x,i)=>`<div style="margin-bottom:14px;font-size:14px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${i===0&&subs.length>1?"⚠️ ":""}${esc(x.k)} <small class="sub">(${x.t} qs)</small></span><b>${x.p}%</b></div>
    <div style="height:8px;border-radius:8px;background:var(--input)"><div style="height:100%;width:${x.p}%;border-radius:8px;background:linear-gradient(90deg,var(--a1),var(--a2))"></div></div></div>`).join("")}
@@ -455,27 +446,29 @@ async function viewReports(){
   <div class="glass panel"><h3>Daily active time</h3>${act.map(d=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px"><span style="width:84px;color:var(--muted)">${d.day.slice(5)}</span>
    <div style="flex:1;height:8px;border-radius:8px;background:var(--input)"><div style="height:100%;width:${Math.round(d.active_seconds/maxA*100)}%;border-radius:8px;background:var(--a3)"></div></div><b style="width:56px;text-align:right">${hm(d.active_seconds)}</b></div>`).join("")||"<p class='sub'>No activity recorded yet.</p>"}</div>
   <div class="glass panel"><h3>${VIEW==="best"?"Best attempt per test":"All attempts"}</h3><div class="tbl"><table><tr><th>Test</th><th>Score</th><th>Accuracy</th><th>Time</th><th>Date</th><th></th></tr>
-  ${rowsFor(all).map(x=>`<tr><td>${esc(x.tests?.title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?" 🏆":""}</td><td>${x.score}</td><td>${pct(x)}%</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")}</table></div></div>`}
+  ${rowsFor(all).map(x=>`<tr><td>${esc(x.test_title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?" 🏆":""}</td><td>${x.score}</td><td>${pct(x)}%</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")}</table></div></div>`}
 
 let RETRY=[];
 async function viewRetry(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
-  const {data}=await sb.from("attempt_answers").select("question_id,status,attempts(submitted_at)").eq("user_id",me.id);
+  const {data}=await sb.from("attempt_answers").select("q_ref,test_ref,status,attempts(submitted_at)").eq("user_id",me.id);
   const last={};
-  (data||[]).forEach(r=>{const t=r.attempts?.submitted_at||"";if(!last[r.question_id]||t>last[r.question_id].t)last[r.question_id]={t,s:r.status}});
-  RETRY=Object.keys(last).filter(k=>last[k].s!=="correct");
-  const wr=RETRY.filter(k=>last[k].s==="wrong").length,sk=RETRY.length-wr;
+  (data||[]).forEach(r=>{const t=r.attempts?.submitted_at||"";if(!last[r.q_ref]||t>last[r.q_ref].t)last[r.q_ref]={t,s:r.status,test:r.test_ref}});
+  const ks=Object.keys(last).filter(k=>last[k].s!=="correct"&&last[k].test);
+  RETRY=ks.map(k=>({test_id:last[k].test,question_id:k}));
+  const wr=ks.filter(k=>last[k].s==="wrong").length,sk=ks.length-wr;
   V.innerHTML=`<div class="hd"><h2>Retry mistakes</h2><p>Questions you got wrong or skipped, until you answer them correctly.</p></div>
-  <div class="stats"><div class="glass stat"><small>To revisit</small><b>${RETRY.length}</b></div><div class="glass stat"><small>Wrong</small><b style="color:var(--bad)">${wr}</b></div><div class="glass stat"><small>Skipped</small><b>${sk}</b></div></div>
-  ${RETRY.length?`<div class="glass panel" style="max-width:420px"><h3>Start a practice set</h3><label>Number of questions</label>
-   <input id="rn" type="number" min="1" max="${RETRY.length}" value="${Math.min(20,RETRY.length)}">
+  <div class="stats"><div class="glass stat"><small>To revisit</small><b>${ks.length}</b></div><div class="glass stat"><small>Wrong</small><b style="color:var(--bad)">${wr}</b></div><div class="glass stat"><small>Skipped</small><b>${sk}</b></div></div>
+  ${ks.length?`<div class="glass panel" style="max-width:420px"><h3>Start a practice set</h3><label>Number of questions</label>
+   <input id="rn" type="number" min="1" max="${ks.length}" value="${Math.min(20,ks.length)}">
    <button class="btn" style="margin-top:16px" onclick="startRetry()">Start practice</button></div>`:`<div class="glass panel"><p class="sub">Nothing to retry. Complete a test, or you have answered everything correctly. 🎉</p></div>`}`}
 async function startRetry(){
   const n=Math.max(1,Math.min(RETRY.length,+$("rn").value||1));
-  const ids=RETRY.slice().sort(()=>Math.random()-.5).slice(0,n);
-  const {data}=await sb.from("questions").select("id,question_text,options").in("id",ids);
-  if(!data||!data.length){alert("These questions are no longer available.");return}
-  S={test:{id:null,title:"Retry mistakes",duration_min:data.length},qs:data,ans:{},time:{},idx:0,left:data.length*60,mark:Date.now(),start:Date.now()};
+  const items=RETRY.slice().sort(()=>Math.random()-.5).slice(0,n);
+  let d;try{d=await api("/lookup",{method:"POST",body:{items}})}catch(e){alert(e.message);return}
+  const qs=d.questions||[];
+  if(!qs.length){alert("These questions are no longer available.");return}
+  S={test:{id:null,title:"Retry mistakes",duration_min:qs.length},qs,ans:{},time:{},idx:0,left:qs.length*60,mark:Date.now(),start:Date.now()};
   clearInterval(tick);
   tick=setInterval(()=>{S.left--;const el=$("tm");if(el)el.textContent=fmt(Math.max(S.left,0));if(S.left<=0)submit(true)},1000);
   renderQ()}
