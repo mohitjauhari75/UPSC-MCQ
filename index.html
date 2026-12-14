@@ -55,6 +55,10 @@ main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .qtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:var(--muted);font-size:14px}
 .timer{font-weight:700;font-size:18px;color:var(--text)}
 .qtext{font-size:16.5px;line-height:1.5;margin-bottom:12px}
+.mtch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;font-weight:400}
+.mh{padding:8px 12px;border-radius:10px;background:var(--glass-b);font-weight:700;font-size:14px}
+.mi{padding:9px 12px;border-radius:10px;background:var(--input);border:1px solid var(--glass-b);font-size:15px;min-width:0;overflow-wrap:anywhere}.mi b{color:var(--a1);margin-right:4px}
+.moutro{margin-top:4px}
 .opt{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:12px;border:1px solid var(--glass-b);background:var(--input);color:var(--text);font-size:15px;cursor:pointer}
 .opt:hover{border-color:var(--a1)}.opt.sel{border-color:var(--a1);background:var(--sel)}
 .opt.right{border-color:var(--ok);background:rgba(16,185,129,.2)}.opt.wrong{border-color:var(--bad);background:rgba(244,63,94,.2)}
@@ -104,7 +108,7 @@ body.noscroll{overflow:hidden}
  .nav{min-height:46px;font-size:15px}
  main{gap:10px}
  .hd h2{font-size:20px}.panel{padding:13px}.stat{padding:11px 13px}.stat b{font-size:22px}
- .qwrap{grid-template-columns:1fr}.navp{order:-1}.qtext{font-size:16px}.opt{padding:12px;font-size:15.5px}
+ .mi{font-size:14px;padding:8px 10px}.mh{font-size:13px;padding:7px 10px}.qwrap{grid-template-columns:1fr}.navp{order:-1}.qtext{font-size:16px}.opt{padding:12px;font-size:15.5px}
  .nav-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}.nv{padding:12px 0}
  .btn{min-height:44px}input,select,textarea{font-size:16px}
  .theme:not(.inline){top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:14px;width:48px;height:48px}
@@ -178,6 +182,35 @@ async function api(path,opt={}){
   if(!r.ok)throw new Error(j.error||"Request failed ("+r.status+")");return j}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Matching-type questions: turns "List I ... List II ..." text into a two-column table */
+function fmtQ(raw){
+  const t=String(raw==null?"":raw).replace(/\r/g,"");
+  const r1=/(?:List|Column|Group)[\s\-–—]*(?:I|1|A)(?![A-Za-z0-9])/;
+  const r2=/(?:List|Column|Group)[\s\-–—]*(?:II|2|B)(?![A-Za-z0-9])/;
+  const a=t.search(r1),b=t.search(r2);
+  if(a<0||b<=a)return esc(t);
+  const parse=(seg,hr,last)=>{
+    const h=seg.match(hr),rest=seg.slice(h.index+h[0].length),c=rest.search(/[:\n]/);
+    if(c<0)return null;
+    const head=(h[0]+rest.slice(0,c)).replace(/\s+/g," ").trim(),body=rest.slice(c+1);
+    const mk=/(?:^|[\s;,])\(?([A-Ha-h]|\d{1,2}|[ivxIVX]{1,4})[.)]\s+/g,ms=[];let m;
+    while((m=mk.exec(body)))ms.push({k:m[1],s:m.index,e:mk.lastIndex});
+    if(ms.length<2)return null;
+    const items=ms.map((x,i)=>({k:x.k,v:body.slice(x.e,i+1<ms.length?ms[i+1].s:body.length).trim().replace(/[;,]\s*$/,"")}));
+    let outro="";
+    if(last){const z=items[items.length-1],W="(?:Select|Choose|Which|Identify|Using|Use|Codes?|Answer|Find|Mark|Pick)\\b[\\s\\S]*",o=z.v.match(new RegExp("^([\\s\\S]*?)\\s*\\n\\s*("+W+")$"))||z.v.match(new RegExp("^([\\s\\S]*?[.?!:])\\s+("+W+")$"));
+      if(o){z.v=o[1];outro=o[2].trim()}}
+    items.forEach(x=>x.v=x.v.replace(/\.\s*$/,""));
+    return{head,items,outro};
+  };
+  const one=parse(t.slice(a,b),r1,false),two=parse(t.slice(b),r2,true);
+  if(!one||!two)return esc(t);
+  const cell=x=>x?`<b>${esc(x.k)}.</b> ${esc(x.v)}`:"";
+  let rows="";const n=Math.max(one.items.length,two.items.length);
+  for(let i=0;i<n;i++)rows+=`<div class="mi">${cell(one.items[i])}</div><div class="mi">${cell(two.items[i])}</div>`;
+  const intro=t.slice(0,a).trim();
+  return (intro?`<div>${esc(intro)}</div>`:"")+`<div class="mtch"><div class="mh">${esc(one.head)}</div><div class="mh">${esc(two.head)}</div>${rows}</div>`+(two.outro?`<div class="moutro">${esc(two.outro)}</div>`:"");
+}
 const ICONS={
  dashboard:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
  reports:'<path d="M4 20V11M10 20V4M16 20v-6M3 20.5h18"/>',
@@ -353,7 +386,7 @@ function renderQ(){
   const q=S.qs[S.idx],n=S.qs.length,wide=matchMedia("(min-width:861px)").matches;
   $("view").innerHTML=`<div class="qwrap"><div class="glass panel">
    <div class="qtop"><span>${esc(S.test.title)} · Q${S.idx+1}/${n}</span><span style="display:flex;gap:10px;align-items:center"><span class="timer">${ic("timer",17)}<span id="tm">${fmt(Math.max(S.left,0))}</span></span><button class="btn sm qsub" onclick="submit(false)">Submit</button></span></div>
-   <div class="qtext">${esc(q.question_text)}</div>
+   <div class="qtext">${fmtQ(q.question_text)}</div>
    ${q.options.map((o,i)=>`<button class="opt ${S.ans[q.id]===i?"sel":""}" onclick="pick(${i})"><b>${"ABCD"[i]}.</b> ${esc(o)}</button>`).join("")}
    <div class="nbtns"><button class="btn ghost" ${S.idx?"":"disabled"} onclick="jump(${S.idx-1})">← Prev</button>
    <button class="btn ghost" onclick="clr()">Clear</button>
@@ -385,7 +418,7 @@ async function showResult(id){
    <button class="btn" style="margin-top:18px" onclick="go('tests')">Back to dashboard</button></div>
    <h3 style="margin:4px 4px 0">Answer review</h3>
    ${rows.map((w,i)=>`<div class="glass rev">
-    <b>Q${i+1}. ${esc(w.question_text)}</b><div style="margin-top:12px">
+    <div style="font-weight:700">Q${i+1}. ${fmtQ(w.question_text)}</div><div style="margin-top:12px">
     ${(w.options||[]).map((o,j)=>`<div class="opt ${j===w.correct?"right":j===w.selected?"wrong":""}">${"ABCD"[j]}. ${esc(o)}${j===w.selected?" ← your answer":""}</div>`).join("")}</div>
     ${w.status==="skipped"?'<span class="pill">Skipped</span>':""}
     ${w.explanation?`<div class="expl">${ic("bulb",16)}<span>${esc(w.explanation)}</span></div>`:""}</div>`).join("")||"<p class='sub'>Review is not available for this attempt.</p>"}`}
@@ -486,7 +519,7 @@ async function viewQ(id){
    <input type="file" id="csvf" accept=".csv,text/csv"><label>…or paste rows</label><textarea id="csvt" style="min-height:90px"></textarea>
    <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" id="csvgo">Import questions</button><span class="msg" id="cm" style="margin:0"></span></div></div></div>
   <div class="glass panel"><h3>Questions</h3>${qs.map((x,i)=>`<div style="padding:12px 0;border-top:1px solid var(--glass-b)">
-   <b>${i+1}. ${esc(x.question_text)}</b><div class="sub" style="margin:6px 0">${x.options.map((o,j)=>(j===x.correct_option?`<span class="okc">${ic("check",14)}</span> `:"")+"ABCD"[j]+". "+esc(o)).join(" &nbsp; ")}</div>
+   <div style="font-weight:700">${i+1}. ${fmtQ(x.question_text)}</div><div class="sub" style="margin:6px 0">${x.options.map((o,j)=>(j===x.correct_option?`<span class="okc">${ic("check",14)}</span> `:"")+"ABCD"[j]+". "+esc(o)).join(" &nbsp; ")}</div>
    <button class="btn sm danger" onclick="delQ('${x.id}','${id}')">Delete</button></div>`).join("")||"<p class='sub'>No questions yet.</p>"}</div>`;
   const add=async(list,m)=>{try{await api(`/admin/tests/${id}/questions`,{method:"POST",body:{questions:list}});viewQ(id)}catch(er){m.className="msg";m.textContent=er.message}};
   $("aq").onsubmit=e=>{e.preventDefault();add([{question_text:$("qt").value,options:[0,1,2,3].map(i=>$("o"+i).value),correct:+$("qc").value,explanation:$("qe").value}],$("qm"))};
