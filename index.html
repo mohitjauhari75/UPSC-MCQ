@@ -59,6 +59,8 @@ main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mh{padding:8px 12px;border-radius:10px;background:var(--glass-b);font-weight:700;font-size:14px}
 .mi{padding:9px 12px;border-radius:10px;background:var(--input);border:1px solid var(--glass-b);font-size:15px;min-width:0;overflow-wrap:anywhere}.mi b{color:var(--a1);margin-right:4px}
 .moutro{margin-top:4px}
+.stm{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-weight:400}
+.si{display:flex;gap:10px;padding:9px 12px;border-radius:10px;background:var(--input);border:1px solid var(--glass-b);font-size:15px;line-height:1.45}.si b{color:var(--a1);flex:none}.si span{min-width:0;overflow-wrap:anywhere}
 .opt{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:12px;border:1px solid var(--glass-b);background:var(--input);color:var(--text);font-size:15px;cursor:pointer}
 .opt:hover{border-color:var(--a1)}.opt.sel{border-color:var(--a1);background:var(--sel)}
 .opt.right{border-color:var(--ok);background:rgba(16,185,129,.2)}.opt.wrong{border-color:var(--bad);background:rgba(244,63,94,.2)}
@@ -108,7 +110,7 @@ body.noscroll{overflow:hidden}
  .nav{min-height:46px;font-size:15px}
  main{gap:10px}
  .hd h2{font-size:20px}.panel{padding:13px}.stat{padding:11px 13px}.stat b{font-size:22px}
- .mi{font-size:14px;padding:8px 10px}.mh{font-size:13px;padding:7px 10px}.qwrap{grid-template-columns:1fr}.navp{order:-1}.qtext{font-size:16px}.opt{padding:12px;font-size:15.5px}
+ .si{font-size:14.5px;padding:8px 10px}.mi{font-size:14px;padding:8px 10px}.mh{font-size:13px;padding:7px 10px}.qwrap{grid-template-columns:1fr}.navp{order:-1}.qtext{font-size:16px}.opt{padding:12px;font-size:15.5px}
  .nav-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}.nv{padding:12px 0}
  .btn{min-height:44px}input,select,textarea{font-size:16px}
  .theme:not(.inline){top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:14px;width:48px;height:48px}
@@ -182,13 +184,20 @@ async function api(path,opt={}){
   if(!r.ok)throw new Error(j.error||"Request failed ("+r.status+")");return j}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-/* Matching-type questions: turns "List I ... List II ..." text into a two-column table */
-function fmtQ(raw){
-  const t=String(raw==null?"":raw).replace(/\r/g,"");
+/* Question formatter: matching (List I/II), numbered statements (any count), Statement I/II and Assertion/Reason */
+const Q_END="(?:Select|Choose|Which|How many|Identify|What|Using|Use|Codes?|Answer|Find|Mark|Pick)\\b[\\s\\S]*";
+function qSplitOutro(v){
+  let o=v.match(new RegExp("^([\\s\\S]*?)\\s*\\n\\s*("+Q_END+")$"))||v.match(new RegExp("^([\\s\\S]*?[.?!:;])\\s+("+Q_END+")$"));
+  if(!o)return{v:v.trim(),outro:""};
+  let out=o[2].trim();
+  if(/\n\s*\(?B[.)]\s/.test(out))out=out.replace(/\s*\n\s*\(?A[.)]\s[\s\S]*$/,"").trim(); /* drop options pasted into the question text */
+  return{v:o[1].trim(),outro:out};
+}
+function fmtMatch(t){
   const r1=/(?:List|Column|Group)[\s\-–—]*(?:I|1|A)(?![A-Za-z0-9])/;
   const r2=/(?:List|Column|Group)[\s\-–—]*(?:II|2|B)(?![A-Za-z0-9])/;
   const a=t.search(r1),b=t.search(r2);
-  if(a<0||b<=a)return esc(t);
+  if(a<0||b<=a)return null;
   const parse=(seg,hr,last)=>{
     const h=seg.match(hr),rest=seg.slice(h.index+h[0].length),c=rest.search(/[:\n]/);
     if(c<0)return null;
@@ -198,18 +207,37 @@ function fmtQ(raw){
     if(ms.length<2)return null;
     const items=ms.map((x,i)=>({k:x.k,v:body.slice(x.e,i+1<ms.length?ms[i+1].s:body.length).trim().replace(/[;,]\s*$/,"")}));
     let outro="";
-    if(last){const z=items[items.length-1],W="(?:Select|Choose|Which|Identify|Using|Use|Codes?|Answer|Find|Mark|Pick)\\b[\\s\\S]*",o=z.v.match(new RegExp("^([\\s\\S]*?)\\s*\\n\\s*("+W+")$"))||z.v.match(new RegExp("^([\\s\\S]*?[.?!:])\\s+("+W+")$"));
-      if(o){z.v=o[1];outro=o[2].trim()}}
+    if(last){const z=items[items.length-1],r=qSplitOutro(z.v);z.v=r.v;outro=r.outro}
     items.forEach(x=>x.v=x.v.replace(/\.\s*$/,""));
     return{head,items,outro};
   };
   const one=parse(t.slice(a,b),r1,false),two=parse(t.slice(b),r2,true);
-  if(!one||!two)return esc(t);
+  if(!one||!two)return null;
   const cell=x=>x?`<b>${esc(x.k)}.</b> ${esc(x.v)}`:"";
   let rows="";const n=Math.max(one.items.length,two.items.length);
   for(let i=0;i<n;i++)rows+=`<div class="mi">${cell(one.items[i])}</div><div class="mi">${cell(two.items[i])}</div>`;
   const intro=t.slice(0,a).trim();
   return (intro?`<div>${esc(intro)}</div>`:"")+`<div class="mtch"><div class="mh">${esc(one.head)}</div><div class="mh">${esc(two.head)}</div>${rows}</div>`+(two.outro?`<div class="moutro">${esc(two.outro)}</div>`:"");
+}
+function fmtStmt(t){
+  let ms=[],m;
+  /* 1) labelled: Statement I / Statement-II / Assertion (A) / Reason (R) */
+  const lab=/(?:^|\s)(Statement[\s\-]*(?:IV|I{1,3}|[1-4])|Assertion(?:\s*\(A\))?|Reason(?:\s*\(R\))?)\s*[:.\-–—]\s*/g;
+  while((m=lab.exec(t)))ms.push({k:m[1].replace(/\s+/g," ").replace(/Statement-/,"Statement ")+":",s:m.index,e:lab.lastIndex});
+  /* 2) numbered 1. 2. 3. … in sequence, any count */
+  if(ms.length<2){
+    ms=[];const num=/(?:^|\s)\(?(\d{1,2})[.)]\s+/g;let want=1;
+    while((m=num.exec(t))){if(+m[1]===want){ms.push({k:want+".",s:m.index,e:num.lastIndex});want++}}
+    if(ms.length<2||!/statement|following|consider|pair|given (?:below|above)|correct/i.test(t))return null;
+  }
+  const items=ms.map((x,i)=>({k:x.k,v:t.slice(x.e,i+1<ms.length?ms[i+1].s:t.length).trim()}));
+  const z=items[items.length-1],r=qSplitOutro(z.v);z.v=r.v;
+  const intro=t.slice(0,ms[0].s).trim();
+  return (intro?`<div>${esc(intro)}</div>`:"")+`<div class="stm">${items.map(x=>`<div class="si"><b>${esc(x.k)}</b><span>${esc(x.v)}</span></div>`).join("")}</div>`+(r.outro?`<div class="moutro">${esc(r.outro)}</div>`:"");
+}
+function fmtQ(raw){
+  const t=String(raw==null?"":raw).replace(/\r/g,"");
+  return fmtMatch(t)||fmtStmt(t)||esc(t).replace(/\n/g,"<br>");
 }
 const ICONS={
  dashboard:'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
