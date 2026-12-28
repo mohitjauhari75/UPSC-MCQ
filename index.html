@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UPSC MCQ – Practice Portal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-title" content="UPSC MCQ">
 <style>
 :root{--bg1:#e0e7ff;--bg2:#fce7f3;--bg3:#cffafe;--glass:rgba(255,255,255,.55);--glass-b:rgba(255,255,255,.8);--text:#1e1b4b;--muted:#5b5f85;--a1:#6366f1;--a2:#ec4899;--a3:#06b6d4;--ok:#10b981;--bad:#f43f5e;--shadow:0 8px 32px rgba(99,102,241,.18);--input:rgba(255,255,255,.7);--on-accent:#fff;--btn-shadow:0 6px 20px rgba(236,72,153,.3);--ring:rgba(99,102,241,.25);--sel:rgba(99,102,241,.22);--blob-op:.5;--blur:20px;--gt1:var(--a1);--gt2:var(--a2);--opt-bg:#fff;color-scheme:light}
 :root[data-theme="dark"]{--bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;--glass:rgba(255,255,255,.07);--glass-b:rgba(255,255,255,.16);--text:#f1f2ff;--muted:#a5a8cf;--shadow:0 8px 32px rgba(0,0,0,.45);--input:rgba(255,255,255,.08);--opt-bg:#1b1740;color-scheme:dark}
@@ -137,6 +142,7 @@ body.noscroll{overflow:hidden}
     <div class="link" id="aForgot">Forgot password?</div>
     <div class="link hide" id="aResend">Resend confirmation email</div>
     <div class="link" id="aSwitch">New here? Create an account</div>
+    <button type="button" class="btn ghost inst hide" style="width:100%;margin-top:14px">📲 Install app</button>
   </form>
   <form class="glass card hide" id="recForm">
     <h1 class="grad">Set new password</h1><p class="sub">Choose a new password for your account.</p>
@@ -164,6 +170,7 @@ body.noscroll{overflow:hidden}
     <div class="nav" data-v="profile"><i data-ic="user"></i><span>My Profile</span></div>
     <div class="nav adm hide" data-v="atests"><i data-ic="tests"></i><span>Manage Tests</span></div>
     <div class="nav adm hide" data-v="ausers"><i data-ic="users"></i><span>Users</span></div>
+    <button type="button" class="btn ghost inst hide">📲 Install app</button>
     <button class="btn ghost out" id="logout"><i data-ic="logout"></i><span>Log out</span></button>
   </aside>
   <main id="view"></main>
@@ -182,6 +189,13 @@ async function api(path,opt={}){
   catch(e){throw new Error("Cannot reach the server. Check API_URL and your connection.")}
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||"Request failed ("+r.status+")");return j}
+/* Supabase caps rows per request, so read page by page until a page comes back empty */
+async function fetchAll(query){
+  const out=[];
+  for(;;){const {data,error}=await query().range(out.length,out.length+999);
+    if(error)return{data:null,error};
+    if(!data.length)return{data:out,error:null};
+    out.push(...data)}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* Question formatter: matching (List I/II), numbered statements (any count), Statement I/II and Assertion/Reason */
@@ -265,6 +279,19 @@ const av=(k,size=36)=>{const a=AVATARS.find(x=>x[0]===k);return `<span class="av
 function renderChip(){$("chip").innerHTML=av(profile.avatar_url,32)+`<span class="nm">${esc(profile.full_name||"Me")}</span>`}
 let me=null,profile=null,S=null,tick=null,lastInput=Date.now(),pingT=null;
 
+/* install as app */
+let installEvt=null;
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const showInstall=on=>document.querySelectorAll(".inst").forEach(b=>b.classList.toggle("hide",!on));
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;showInstall(true)});
+addEventListener("appinstalled",()=>{installEvt=null;showInstall(false)});
+if(isIOS&&!standalone)showInstall(true);
+document.querySelectorAll(".inst").forEach(b=>b.onclick=async()=>{
+  if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null;showInstall(false)}
+  else alert("To install: tap the Share button in your browser, then \"Add to Home Screen\".")});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
 /* theme */
 const root=document.documentElement,tb=$("themeBtn");
 const THEMES=[["light","Aurora Light","linear-gradient(135deg,#e0e7ff,#fce7f3)"],["dark","Aurora Dark","linear-gradient(135deg,#0f0c29,#302b63)"],
@@ -330,7 +357,7 @@ $("authForm").onsubmit=async e=>{
   if(r.error){m.textContent=r.error.message;$("aResend").classList.toggle("hide",!/confirm/i.test(r.error.message));return}
   if(!r.data.session){m.className="msg ok";m.textContent="Account created. Check your email and click the confirmation link, then sign in.";$("aResend").classList.remove("hide");return}
   enter(r.data.session.user)};
-$("logout").onclick=async()=>{await sb.auth.signOut();location.reload()};
+$("logout").onclick=async()=>{if(S&&!confirm("Leave this test? Your answers will be lost."))return;clearInterval(tick);S=null;await sb.auth.signOut();location.reload()};
 
 async function enter(user){
   me=user;
@@ -379,8 +406,9 @@ async function viewTests(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   let tests=[],err="";
   const [t,a]=await Promise.all([api("/tests").catch(e=>({error:e.message})),
-    sb.from("attempts").select("id,test_ref,mode,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",me.id).order("submitted_at")]);
+    fetchAll(()=>sb.from("attempts").select("id,test_ref,mode,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",me.id).order("submitted_at").order("id"))]);
   if(t.error)err=t.error;else tests=t.tests||[];
+  if(a.error)err=a.error.message;
   const all=a.data||[],no=numberAttempts(all),at=pickAttempts(all);
   const used={},best={};
   all.forEach(x=>{if(x.mode==="test"&&x.test_ref){used[x.test_ref]=(used[x.test_ref]||0)+1;if(best[x.test_ref]===undefined||x.score>best[x.test_ref])best[x.test_ref]=x.score}});
@@ -399,12 +427,16 @@ async function viewTests(){
   ${rowsFor(all).slice(0,10).map(x=>`<tr><td>${esc(x.test_title||"Retry practice")}${x.mode==="test"&&no[x.id]?` · Attempt ${no[x.id]}`:""}${VIEW==="best"?`<span class="best">${ic("trophy",14)}</span>`:""}</td><td>${x.score}</td><td>${x.correct_count} / ${x.wrong_count} / ${x.skipped_count}</td><td>${fmt(x.time_taken_sec)}</td><td>${new Date(x.submitted_at).toLocaleDateString()}</td><td><a class="link" onclick="showResult('${x.id}')">Review</a></td></tr>`).join("")||"<tr><td colspan=6>No attempts yet.</td></tr>"}</table></div></div>`}
 
 /* test player */
+function startClock(){
+  clearInterval(tick);
+  const end=Date.now()+S.left*1000;
+  tick=setInterval(()=>{S.left=Math.ceil((end-Date.now())/1000);const el=$("tm");if(el)el.textContent=fmt(Math.max(S.left,0));if(S.left<=0)submit(true)},500)}
+addEventListener("beforeunload",e=>{if(S){e.preventDefault();e.returnValue=""}});
 async function startTest(id){
   let t;try{t=await api("/tests/"+id)}catch(e){alert(e.message);return}
   if(!t.questions.length){alert("This test has no questions yet.");return}
   S={test:t,qs:t.questions,ans:{},time:{},idx:0,left:t.duration_min*60,mark:Date.now(),start:Date.now()};
-  clearInterval(tick);
-  tick=setInterval(()=>{S.left--;const el=$("tm");if(el)el.textContent=fmt(Math.max(S.left,0));if(S.left<=0)submit(true)},1000);
+  startClock();
   renderQ()}
 function lap(){const q=S.qs[S.idx];S.time[q.id]=(S.time[q.id]||0)+Math.round((Date.now()-S.mark)/1000);S.mark=Date.now()}
 function jump(i){lap();S.idx=i;S.navOpen=false;renderQ()}
@@ -419,25 +451,36 @@ function renderQ(){
    <div class="nbtns"><button class="btn ghost" ${S.idx?"":"disabled"} onclick="jump(${S.idx-1})">← Prev</button>
    <button class="btn ghost" onclick="clr()">Clear</button>
    ${S.idx<n-1?`<button class="btn" onclick="jump(${S.idx+1})">Next →</button>`:`<button class="btn" onclick="submit(false)">Submit test</button>`}</div></div>
-   <details class="glass navp" ${(wide||S.navOpen)?"open":""} ontoggle="S.navOpen=this.open"><summary>Questions · ${Object.keys(S.ans).length}/${n} answered</summary>
+   <details class="glass navp" ${(wide||S.navOpen)?"open":""} ontoggle="if(S)S.navOpen=this.open"><summary>Questions · ${Object.keys(S.ans).length}/${n} answered</summary>
    <div class="nav-grid">${S.qs.map((x,i)=>`<div class="nv ${S.ans[x.id]!==undefined?"done":""} ${i===S.idx?"cur":""}" onclick="jump(${i})">${i+1}</div>`).join("")}</div>
    <button class="btn" style="width:100%;margin-top:10px" onclick="submit(false)">Submit test</button></details></div>`}
 async function submit(auto){
-  if(!S)return;
-  if(!auto&&!confirm("Submit your test now?"))return;
-  lap();clearInterval(tick);
-  const tid=S.test.id;
-  const body=S.qs.map(q=>({question_id:q.id,test_id:q.test_id||tid,selected:S.ans[q.id]===undefined?null:S.ans[q.id],time_spent:S.time[q.id]||0}));
-  const took=Math.round((Date.now()-S.start)/1000);S=null;
+  if(!S||S.busy)return;
+  if(!S.payload){
+    if(!auto&&!confirm("Submit your test now?"))return;
+    lap();clearInterval(tick);
+    const tid=S.test.id;
+    S.payload={test_id:tid,mode:tid?"test":"retry",time_taken:Math.min(Math.round((Date.now()-S.start)/1000),S.test.duration_min*60),
+      answers:S.qs.map(q=>({question_id:q.id,test_id:q.test_id||tid,selected:S.ans[q.id]===undefined?null:S.ans[q.id],time_spent:S.time[q.id]||0}))};
+  }
+  const mine=S;mine.busy=true;
   $("view").innerHTML='<div class="hd"><h2>Grading…</h2></div>';
-  try{const r=await api("/submit",{method:"POST",body:{test_id:tid,mode:tid?"test":"retry",time_taken:took,answers:body}});showResult(r.attempt_id)}
-  catch(e){alert("Could not submit: "+e.message);viewTests()}}
+  let res;
+  try{res=await api("/submit",{method:"POST",body:mine.payload})}
+  catch(e){
+    if(S!==mine)return;
+    mine.busy=false;
+    $("view").innerHTML=`<div class="glass panel"><h3>Could not submit</h3><p class="msg">${esc(e.message)}</p><p class="sub">Your answers are still here. Keep this page open and try again.</p><button class="btn" onclick="submit(true)">Try again</button></div>`;
+    return}
+  if(S!==mine)return;
+  S=null;showResult(res.attempt_id)}
 
 /* results + review */
 async function showResult(id){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading result…</h2></div>';
   const [a,r]=await Promise.all([sb.from("attempts").select("*").eq("id",id).single(),api("/review/"+id).catch(()=>({rows:[]}))]);
   const x=a.data,rows=r.rows||[];
+  if(!x){V.innerHTML=`<div class="hd"><h2>Could not load this result</h2><p>${esc(a.error?.message||"Attempt not found.")}</p><button class="btn" onclick="go('tests')">Back to dashboard</button></div>`;return}
   V.innerHTML=`<div class="glass panel" style="text-align:center"><span class="pill">${esc(x.test_title||"Retry practice")}</span>
    <div class="big grad">${x.score}</div><p class="sub">Time taken ${fmt(x.time_taken_sec)}</p>
    <div class="stats"><div class="glass stat"><small>Correct</small><b style="color:var(--ok)">${x.correct_count}</b></div>
@@ -453,7 +496,7 @@ async function showResult(id){
 
 /* profile */
 async function viewProfile(){
-  const {data:at}=await sb.from("attempts").select("correct_count,wrong_count,skipped_count").eq("user_id",me.id);
+  const {data:at}=await fetchAll(()=>sb.from("attempts").select("correct_count,wrong_count,skipped_count").eq("user_id",me.id).order("id"));
   const list=at||[],q=list.reduce((n,x)=>n+x.correct_count+x.wrong_count+x.skipped_count,0),c=list.reduce((n,x)=>n+x.correct_count,0);
   $("view").innerHTML=`<div class="hd" style="display:flex;gap:12px;align-items:center">${av(profile.avatar_url,54)}<div><h2>${esc(profile.full_name)}</h2><p>${esc(me.email)} · ${esc(profile.role||"student")}</p></div></div>
   <div class="stats"><div class="glass stat"><small>Tests taken</small><b>${list.length}</b></div>
@@ -554,11 +597,11 @@ async function viewQ(id){
   $("csvf").onchange=async e=>{const f=e.target.files[0];if(f)$("csvt").value=await f.text()};
   $("csvgo").onclick=()=>{
     let rows=parseCSV($("csvt").value);
-    if(rows.length&&!/^[abcd]$/i.test((rows[0][5]||"").trim()))rows=rows.slice(1);
+    let skip=0;if(rows.length&&!/^[abcd]$/i.test((rows[0][5]||"").trim())){rows=rows.slice(1);skip=1}
     const bad=rows.findIndex(r=>r.length<6||!/^[abcd]$/i.test(r[5].trim())||r.slice(0,5).some(x=>!x.trim()));
     const m=$("cm");m.className="msg";
     if(!rows.length){m.textContent="Nothing to import.";return}
-    if(bad>=0){m.textContent="Row "+(bad+1)+" is invalid. Check it has 6 filled columns and a correct answer of A–D.";return}
+    if(bad>=0){m.textContent="Row "+(bad+1+skip)+" is invalid. Check it has 6 filled columns and a correct answer of A–D.";return}
     add(rows.map(r=>({question_text:r[0].trim(),options:r.slice(1,5).map(x=>x.trim()),correct:"abcd".indexOf(r[5].trim().toLowerCase()),explanation:(r[6]||"").trim()})),m)}}
 async function delQ(qid,tid){if(!confirm("Delete this question?"))return;
   try{await api(`/admin/tests/${tid}/questions/${qid}`,{method:"DELETE"})}catch(e){alert(e.message)}viewQ(tid)}
@@ -570,7 +613,7 @@ async function delUser(id){
   toast("User deleted.");viewAUsers()}
 async function viewAUsers(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
-  const {data}=await sb.from("user_stats").select("*").order("total_active_sec",{ascending:false});
+  const {data}=await fetchAll(()=>sb.from("user_stats").select("*").order("total_active_sec",{ascending:false}).order("id"));
   const u=data||[];
   window.__users=Object.fromEntries(u.map(x=>[x.id,x.full_name]));
   V.innerHTML=`<div class="hd"><h2>Users</h2><p>${u.length} registered · progress and active time</p></div>
@@ -580,9 +623,9 @@ async function viewAUsers(){
 async function viewAUser(uid){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const [u,a,s,w]=await Promise.all([sb.from("user_stats").select("*").eq("id",uid).single(),
-    sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",uid).order("submitted_at",{ascending:false}),
+    fetchAll(()=>sb.from("attempts").select("id,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",uid).order("submitted_at",{ascending:false}).order("id")),
     sb.from("activity_sessions").select("day,active_seconds").eq("user_id",uid).order("day",{ascending:false}).limit(14),
-    sb.from("attempt_answers").select("status,subject_name").eq("user_id",uid)]);
+    fetchAll(()=>sb.from("attempt_answers").select("status,subject_name").eq("user_id",uid).order("attempt_id").order("q_ref"))]);
   const x=u.data;window.__users=window.__users||{};window.__users[uid]=x.full_name;
   const answers=w.data||[],att=a.data||[],act=s.data||[],agg={};
   answers.forEach(r=>{const n=r.subject_name||"Other";agg[n]=agg[n]||{c:0,t:0};agg[n].t++;if(r.status==="correct")agg[n].c++});
@@ -604,9 +647,10 @@ async function viewAUser(uid){
 async function viewReports(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
   const [a,w,s]=await Promise.all([
-    sb.from("attempts").select("id,test_ref,mode,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",me.id).order("submitted_at"),
-    sb.from("attempt_answers").select("attempt_id,status,time_spent_sec,subject_name").eq("user_id",me.id),
+    fetchAll(()=>sb.from("attempts").select("id,test_ref,mode,score,correct_count,wrong_count,skipped_count,time_taken_sec,submitted_at,test_title").eq("user_id",me.id).order("submitted_at").order("id")),
+    fetchAll(()=>sb.from("attempt_answers").select("attempt_id,status,time_spent_sec,subject_name").eq("user_id",me.id).order("attempt_id").order("q_ref")),
     sb.from("activity_sessions").select("day,active_seconds").eq("user_id",me.id).order("day",{ascending:false}).limit(14)]);
+  if(a.error||w.error){V.innerHTML=`<div class="hd"><h2>Could not load reports</h2><p>${esc((a.error||w.error).message)}</p></div>`;return}
   const all=a.data||[],at=pickAttempts(all),no=numberAttempts(all),ids=new Set(at.map(x=>x.id)),ans=(w.data||[]).filter(r=>ids.has(r.attempt_id)),act=s.data||[];
   if(!at.length){V.innerHTML=`<div class="hd"><h2>My reports</h2><p>Attempt a test to see your performance here.</p></div>${all.length?viewToggle("viewReports"):""}`;return}
   const pct=x=>{const t=x.correct_count+x.wrong_count+x.skipped_count;return t?Math.round(x.correct_count/t*100):0};
@@ -639,7 +683,8 @@ async function viewReports(){
 let RETRY=[];
 async function viewRetry(){
   const V=$("view");V.innerHTML='<div class="hd"><h2>Loading…</h2></div>';
-  const {data}=await sb.from("attempt_answers").select("q_ref,test_ref,status,attempts(submitted_at)").eq("user_id",me.id);
+  const {data,error}=await fetchAll(()=>sb.from("attempt_answers").select("q_ref,test_ref,status,attempts(submitted_at)").eq("user_id",me.id).order("attempt_id").order("q_ref"));
+  if(error){V.innerHTML=`<div class="hd"><h2>Could not load your mistakes</h2><p>${esc(error.message)}</p></div>`;return}
   const last={};
   (data||[]).forEach(r=>{const t=r.attempts?.submitted_at||"";if(!last[r.q_ref]||t>last[r.q_ref].t)last[r.q_ref]={t,s:r.status,test:r.test_ref}});
   const ks=Object.keys(last).filter(k=>last[k].s!=="correct"&&last[k].test);
@@ -657,8 +702,7 @@ async function startRetry(){
   const qs=d.questions||[];
   if(!qs.length){alert("These questions are no longer available.");return}
   S={test:{id:null,title:"Retry mistakes",duration_min:qs.length},qs,ans:{},time:{},idx:0,left:qs.length*60,mark:Date.now(),start:Date.now()};
-  clearInterval(tick);
-  tick=setInterval(()=>{S.left--;const el=$("tm");if(el)el.textContent=fmt(Math.max(S.left,0));if(S.left<=0)submit(true)},1000);
+  startClock();
   renderQ()}
 
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(session&&!recovering){enter(session.user);if(confirmed)toast("Email confirmed. Welcome!")}})();
